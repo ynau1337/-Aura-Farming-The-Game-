@@ -2,52 +2,7 @@ import pygame
 import os
 import math
 
-class Bullet(pygame.sprite.Sprite):
-    def __init__(self, x, y, angle):
-        super().__init__()
-        sprite_size = (16, 8)
-        self.image = None
-        
-        sprites_dir = os.path.join("assets", "sprites")
-        if os.path.exists(sprites_dir):
-            for fname in os.listdir(sprites_dir):
-                if "AK 47_Bullet" in fname.lower() and fname.lower().endswith(".png"):
-                    try:
-                        img = pygame.image.load(
-                            os.path.join(sprites_dir, fname)
-                        ).convert_alpha()
-                        self.image = pygame.transform.scale(img, sprite_size)
-                        break
-                    except pygame.error:
-                        pass
-                    
-        if self.image is None:
-            self.image = pygame.Surface(sprite_size, pygame.SRCALPHA)
-            self.image.fill((255, 215, 0))
-        
-        angle_deg = -math.degrees(angle)
-        self.image = pygame.transform.rotate(self.image, angle_deg)
-        self.rect = self.image.get_rect(center=(x, y))
-        
-        self.x = float(x)
-        self.y = float(y)
-        self.speed = 12.0
-        
-        self.dx = math.cos(angle) * self.speed
-        self.dy = math.sin(angle) * self.speed
-        
-    def update(self):
-        self.x += self.dx
-        self.y += self.dy
-        self.rect.center = (round(self.x), round(self.y))
-        
-        if (
-            self.rect.x < -100
-            or self.rect.x > 1000
-            or self.rect.y < -100
-            or self.rect.y > 800
-        ):
-            self.kill()
+from weapon import Bullet
 
 class Player(pygame.sprite.Sprite):
     def __init__(self, x, y):
@@ -165,13 +120,19 @@ class Player(pygame.sprite.Sprite):
             
         self.x += dx * self.speed
         self.y += dy * self.speed
+        
+        half_w = self.rect.width // 2
+        half_h = self.rect.height // 2
+        self.x = max(half_w, min(self.x, 2500 - half_w))
+        self.y = max(half_h, min(self.y, 2500 - half_h))
+        
         self.rect.center = (round(self.x), round(self.y))
             
         self.animate()
         
         mouse_pos = pygame.mouse.get_pos()
-        rel_x = mouse_pos[0] - self.rect.centerx
-        rel_y = mouse_pos[1] - self.rect.centery
+        rel_x = mouse_pos[0] - 400
+        rel_y = mouse_pos[1] - 300
         self.weapon_angle = math.atan2(rel_y, rel_x)
         
         if self.shoot_cooldown > 0:
