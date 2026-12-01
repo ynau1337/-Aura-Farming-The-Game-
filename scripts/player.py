@@ -130,9 +130,12 @@ class Player(pygame.sprite.Sprite):
             
         self.animate()
         
+        screen_w, screen_h = pygame.display.get_surface().get_size()
+        screen_center_x = screen_w // 2
+        screen_center_y = screen_h // 2
         mouse_pos = pygame.mouse.get_pos()
-        rel_x = mouse_pos[0] - 400
-        rel_y = mouse_pos[1] - 300
+        rel_x = mouse_pos[0] - screen_center_x
+        rel_y = mouse_pos[1] - screen_center_y
         self.weapon_angle = math.atan2(rel_y, rel_x)
         
         if self.shoot_cooldown > 0:
