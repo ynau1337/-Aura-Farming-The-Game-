@@ -1,1 +1,8 @@
 __pycache__/
+# Vim swap files
+*.swp
+*.swo
+*.swn
+*.swm
+.*.swp
+.*.swo
