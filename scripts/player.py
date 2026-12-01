@@ -147,7 +147,7 @@ class Player(pygame.sprite.Sprite):
         mouse_pressed = pygame.mouse.get_pressed()
         if mouse_pressed[0] and self.shoot_cooldown == 0:
             self.shoot(bullets_group)
-            self.shoot_cooldown = 12
+            self.shoot_cooldown = 13
             
         self.animate_weapon()
         

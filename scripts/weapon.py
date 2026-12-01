@@ -51,7 +51,7 @@ class Bullet(pygame.sprite.Sprite):
         
         self.x = float(x)
         self.y = float(y)
-        self.speed = 12.0
+        self.speed = 11.0
         
         self.dx = math.cos(angle) * self.speed
         self.dy = math.sin(angle) * self.speed
@@ -62,9 +62,9 @@ class Bullet(pygame.sprite.Sprite):
         self.rect.center = (round(self.x), round(self.y))
         
         if (
-            self.rect.x < -200
-            or self.rect.x > 2700
-            or self.rect.y < -200
-            or self.rect.y > 2700
+            self.rect.x <= 0
+            or self.rect.x >= 2500
+            or self.rect.y <= 0
+            or self.rect.y >= 2500
         ):
             self.kill()
