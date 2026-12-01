@@ -56,10 +56,16 @@ class Bullet(pygame.sprite.Sprite):
         self.dx = math.cos(angle) * self.speed
         self.dy = math.sin(angle) * self.speed
         
+        self.history = []
+        
     def update(self):
         self.x += self.dx
         self.y += self.dy
         self.rect.center = (round(self.x), round(self.y))
+        
+        self.history.append((self.x, self.y))
+        if len(self.history) > 6:
+            self.history.pop(0)
         
         if (
             self.rect.x <= 0
@@ -68,3 +74,12 @@ class Bullet(pygame.sprite.Sprite):
             or self.rect.y >= 2500
         ):
             self.kill()
+            
+    def draw(self, surface, offset_x, offset_y):
+        for i, pos in enumerate(self.history):
+            radius = int(1 +  (i / len(self.history)) * 3) if len(self.history) > 0 else 1
+            trail_x = pos[0] - offset_x
+            trail_y = pos[1] - offset_y
+            pygame.draw.circle(surface, (255, 200, 100), (int(trail_x), int(trail_y)), radius)
+        screen_pos = self.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
+        surface.blit(self.image, screen_pos)
