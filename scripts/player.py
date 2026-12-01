@@ -21,7 +21,7 @@ class Player(pygame.sprite.Sprite):
         
         self.x = float(x)
         self.y = float(y)
-        self.speed = 4.0
+        self.speed = 4.7
         
         self.is_moving = False
         self.anim_index = 0
@@ -128,13 +128,19 @@ class Player(pygame.sprite.Sprite):
         
         self.rect.center = (round(self.x), round(self.y))
             
-        self.animate()
+        screen_w, screen_h = pygame.display.get_surface().get_size()
+        screen_center_x = screen_w // 2
+        screen_center_y = screen_h // 2
         
         mouse_pos = pygame.mouse.get_pos()
-        rel_x = mouse_pos[0] - 400
-        rel_y = mouse_pos[1] - 300
+        rel_x = mouse_pos[0] - screen_center_x
+        rel_y = mouse_pos[1] - screen_center_y
         self.weapon_angle = math.atan2(rel_y, rel_x)
         
+        self.facing_left = rel_x < 0
+        
+        self.animate()
+             
         if self.shoot_cooldown > 0:
             self.shoot_cooldown -= 1
             
@@ -178,7 +184,11 @@ class Player(pygame.sprite.Sprite):
         if now - self.anim_timer > self.anim_speed:
             self.anim_timer = now
             self.anim_index = (self.anim_index + 1) % len(current_frames)
-            self.image = current_frames[self.anim_index]
+        
+        frame = current_frames[self.anim_index]
+        if self.facing_left:
+            frame = pygame.transform.flip(frame, True, False)
+        self.image = frame
             
     def draw_weapon(self, surface):
         current_img = self.weapon_frames[self.weapon_anim_index]
