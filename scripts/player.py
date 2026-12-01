@@ -81,7 +81,7 @@ class Player(pygame.sprite.Sprite):
     
     def load_weapon_sprites(self):
         self.weapon_frames = []
-        weapon_size = (64, 32)
+        weapon_size = (90, 50)
         
         for i in range(1, 13):
             filename = f"AK 47_SHOOT_{i:02d}.png"
@@ -199,7 +199,7 @@ class Player(pygame.sprite.Sprite):
             
         rotated_weapon = pygame.transform.rotate(current_img, -angle_deg)
         
-        orbit_radius = 28
+        orbit_radius = 66
         weapon_x = self.rect.centerx + math.cos(self.weapon_angle) * orbit_radius
         weapon_y = self.rect.centery + math.sin(self.weapon_angle) * orbit_radius
 
