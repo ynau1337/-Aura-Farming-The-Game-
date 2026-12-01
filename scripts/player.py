@@ -31,6 +31,7 @@ class Player(pygame.sprite.Sprite):
         
         self.weapon_angle = 0.0
         self.shoot_cooldown = 0
+        self.shake_timer = 0
         
         self.is_shooting_anim = False
         self.weapon_anim_index = 0
@@ -144,6 +145,9 @@ class Player(pygame.sprite.Sprite):
         if self.shoot_cooldown > 0:
             self.shoot_cooldown -= 1
             
+        if self.shake_timer > 0:
+            self.shake_timer -= 1
+            
         mouse_pressed = pygame.mouse.get_pressed()
         if mouse_pressed[0] and self.shoot_cooldown == 0:
             self.shoot(bullets_group)
@@ -162,6 +166,8 @@ class Player(pygame.sprite.Sprite):
         self.is_shooting_anim = True
         self.weapon_anim_index = 0
         self.weapon_anim_timer = pygame.time.get_ticks()
+        
+        self.shake_timer = 2
         
     def animate_weapon(self):
         if self.is_shooting_anim:
