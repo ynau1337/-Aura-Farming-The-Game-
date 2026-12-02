@@ -1,4 +1,5 @@
 import pygame
+import os
 import sys
 
 from player import Player
@@ -11,6 +12,7 @@ def main():
     SCREEN_HEIGHT = 810
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
     pygame.display.set_caption("Auro Farming: The Game")
+    pygame.mouse.set_visible(False)
     clock = pygame.time.Clock()
     FPS = 60
     
@@ -24,6 +26,9 @@ def main():
     all_sprites.add(player)
     
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
+    
+    crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
+    crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
     
     running = True
     while running:
@@ -69,6 +74,10 @@ def main():
         player.rect.center = (original_center[0] - offset_x, original_center[1] - offset_y)
         player.draw_weapon(screen)
         player.rect.center = original_center
+        
+        mouse_pos = pygame.mouse.get_pos()
+        crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
+        screen.blit(crosshair_img, crosshair_rect)
         
         pygame.display.flip()
         clock.tick(FPS)
