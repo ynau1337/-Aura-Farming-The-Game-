@@ -7,10 +7,9 @@ from ui import MapManager
 def main():
     pygame.init()
     
-    SCREEN_WIDTH = 800
-    SCREEN_HEIGHT = 600
-    screen = pygame.display.set_mode((0, 0), pygame.FULLSCREEN)
-    SCREEN_WIDTH, SCREEN_HEIGHT = screen.get_size()
+    SCREEN_WIDTH = 1440
+    SCREEN_HEIGHT = 810
+    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
     pygame.display.set_caption("Auro Farming: The Game")
     clock = pygame.time.Clock()
     FPS = 60
@@ -21,7 +20,7 @@ def main():
     all_sprites = pygame.sprite.Group()
     bullets_group = pygame.sprite.Group()
     
-    player = Player(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
+    player = Player(1250, 1250)
     all_sprites.add(player)
     
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
