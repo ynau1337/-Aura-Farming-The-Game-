@@ -2,6 +2,7 @@ import pygame
 import sys
 
 from player import Player
+from ui import MapManager
 
 def main():
     pygame.init()
@@ -22,6 +23,8 @@ def main():
     player = Player(SCREEN_WIDTH // 2, SCREEN_HEIGHT // 2)
     all_sprites.add(player)
     
+    map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
+    
     running = True
     while running:
         for event in pygame.event.get():
@@ -40,7 +43,8 @@ def main():
         offset_x = player.rect.centerx - SCREEN_WIDTH // 2
         offset_y = player.rect.centery - SCREEN_HEIGHT // 2
         
-        screen.fill((35, 45, 35))
+        screen.fill((30, 30, 30))
+        map_manager.draw(screen, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
         
         tile_size = 100
         start_x = int(offset_x // tile_size) * tile_size
