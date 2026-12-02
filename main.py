@@ -67,8 +67,7 @@ def main():
             screen.blit(sprite.image, screen_pos)
         
         for bullet in bullets_group:
-            screen_pos = bullet.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
-            screen.blit(bullet.image, screen_pos)
+            bullet.draw(screen, offset_x, offset_y)
         
         original_center = player.rect.center
         player.rect.center = (original_center[0] - offset_x, original_center[1] - offset_y)
