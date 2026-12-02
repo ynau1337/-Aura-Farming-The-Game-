@@ -1,6 +1,7 @@
 import pygame
 import os
 import sys
+import random
 
 from player import Player
 from ui import MapManager
@@ -47,6 +48,10 @@ def main():
         
         offset_x = player.rect.centerx - SCREEN_WIDTH // 2
         offset_y = player.rect.centery - SCREEN_HEIGHT // 2
+        
+        if player.shake_timer > 0:
+            offset_x += random.randint(-2, 2)
+            offset_y += random.randint(-2, 2)
         
         screen.fill((30, 30, 30))
         map_manager.draw(screen, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
