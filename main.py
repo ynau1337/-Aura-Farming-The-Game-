@@ -8,7 +8,7 @@ def main():
     
     SCREEN_WIDTH = 800
     SCREEN_HEIGHT = 600
-    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
     pygame.display.set_caption("Auro Farming: The Game")
     clock = pygame.time.Clock()
     FPS = 60
@@ -26,6 +26,8 @@ def main():
     while running:
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
+                running = False
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                 running = False
             
         player.update(bullets_group)
