@@ -21,7 +21,12 @@ class Player(pygame.sprite.Sprite):
         
         self.x = float(x)
         self.y = float(y)
+        
+        self.max_hp = 10
+        self.hp =self.max_hp
         self.speed = 4.7
+        self.damage = 1
+        self.fire_rate = 13
         
         self.is_moving = False
         self.anim_index = 0
@@ -151,7 +156,7 @@ class Player(pygame.sprite.Sprite):
         mouse_pressed = pygame.mouse.get_pressed()
         if mouse_pressed[0] and self.shoot_cooldown == 0:
             self.shoot(bullets_group)
-            self.shoot_cooldown = 13
+            self.shoot_cooldown = max(2, int(self.fire_rate))
             
         self.animate_weapon()
         
@@ -160,13 +165,12 @@ class Player(pygame.sprite.Sprite):
         spawn_x = self.rect.centerx + math.cos(self.weapon_angle) * muzzle_distance
         spawn_y = self.rect.centery + math.sin(self.weapon_angle) * muzzle_distance
 
-        bullet = Bullet(spawn_x, spawn_y, self.weapon_angle)
+        bullet = Bullet(spawn_x, spawn_y, self.weapon_angle, damage=self.damage)
         bullets_group.add(bullet)
         
         self.is_shooting_anim = True
         self.weapon_anim_index = 0
         self.weapon_anim_timer = pygame.time.get_ticks()
-        
         self.shake_timer = 2
         
     def animate_weapon(self):
@@ -211,3 +215,20 @@ class Player(pygame.sprite.Sprite):
 
         weapon_rect = rotated_weapon.get_rect(center=(weapon_x, weapon_y))
         surface.blit(rotated_weapon, weapon_rect.topleft)
+        
+    def take_damage(self, amount):
+        self.hp = max(0, self.hp - amount)
+        
+    def heal(self, amount):
+        self.hp = min(self.max_hp, self.hp + amount)
+        
+    def apply_upgrade(self, stat, value):
+        if stat == "max_hp":
+            self.max_hp += value
+            self.hp += value
+        elif stat == "speed":
+            self.speed += value
+        elif stat == "damage":
+            self.damage += value
+        elif stat == "fire_rate":
+            self.fire_rate = max(2, self.fire_rate - value)
