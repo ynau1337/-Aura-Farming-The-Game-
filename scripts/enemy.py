@@ -115,3 +115,7 @@ class Enemy(pygame.sprite.Sprite):
             head_x = screen_pos + (self.size[0] - head_frame.get_width()) // 2
             head_y = screen_pos + int(self.size[1] * 0.15)
             surface.blit(head_frame, (head_x, head_y))
+            
+class Enemy1(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 1", hp=2, speed=2.5, damage=1, size=(80, 80), has_head=False)
