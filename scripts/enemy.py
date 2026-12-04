@@ -15,7 +15,7 @@ class Enemy(pygame.sprite.Sprite):
             if os.path.exists(sound_path):
                 try:
                     Enemy.death_sound = pygame.mixer.Sound(sound_path)
-                    Enemy.death_sound.set_volume(0.35)
+                    Enemy.death_sound.set_volume(0.5)
                 except pygame.error:
                     Enemy.death_sound = False
             else:
