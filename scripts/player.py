@@ -23,8 +23,8 @@ class Player(pygame.sprite.Sprite):
         self.y = float(y)
         
         self.max_hp = 10
-        self.hp =self.max_hp
-        self.speed = 4.7
+        self.hp = self.max_hp
+        self.speed = 4.5
         self.damage = 1
         self.fire_rate = 13
         
