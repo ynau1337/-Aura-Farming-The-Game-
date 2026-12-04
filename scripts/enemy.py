@@ -3,11 +3,23 @@ import os
 import math
 
 class Enemy(pygame.sprite.Sprite):
+    death_sound = None
     def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False):
         super().__init__()
         self.sprites_dir = os.path.join("assets", "enemy", folder_name)
         self.size = size
         self.has_head = has_head
+        
+        if Enemy.death_sound is None:
+            sound_path = os.path.join("assets", "sound", "death.mp3")
+            if os.path.exists(sound_path):
+                try:
+                    Enemy.death_sound = pygame.mixer.Sound(sound_path)
+                    Enemy.death_sound.set_volume(0.5)
+                except pygame.error:
+                    Enemy.death_sound = False
+            else:
+                Enemy.death_sound = False
         
         self.max_hp = hp
         self.hp = hp
@@ -85,6 +97,10 @@ class Enemy(pygame.sprite.Sprite):
         if self.hp <= 0:
             self.hp = 0
             self.is_dead = True
+            
+            if Enemy.death_sound:
+                Enemy.death_sound.play()
+                
             self.kill()
             
     def animate(self):
