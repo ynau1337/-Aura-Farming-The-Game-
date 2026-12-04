@@ -24,9 +24,9 @@ class Player(pygame.sprite.Sprite):
         
         self.max_hp = 10
         self.hp = self.max_hp
-        self.speed = 4.5
+        self.speed = 4.0
         self.damage = 1
-        self.fire_rate = 13
+        self.fire_rate = 15
         
         self.is_moving = False
         self.anim_index = 0
@@ -40,6 +40,13 @@ class Player(pygame.sprite.Sprite):
         self.shake_timer = 0
         
         self.invulnerable_timer = 0
+        
+        sound_path = os.path.join("assets", "sound", "shoot.mp3")
+        try:
+            self.shoot_sound = pygame.mixer.Sound(sound_path)
+            self.shoot_sound.set_volume(0.1)
+        except (pygame.error, FileNotFoundError):
+            self.shoot_sound = None
         
         self.is_shooting_anim = False
         self.weapon_anim_index = 0
@@ -173,6 +180,9 @@ class Player(pygame.sprite.Sprite):
 
         bullet = Bullet(spawn_x, spawn_y, self.weapon_angle, damage=self.damage)
         bullets_group.add(bullet)
+        
+        if self.shoot_sound:
+            self.shoot_sound.play()
         
         self.is_shooting_anim = True
         self.weapon_anim_index = 0
