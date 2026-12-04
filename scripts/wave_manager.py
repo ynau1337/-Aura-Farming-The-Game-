@@ -1,3 +1,5 @@
+import pygame
+import os
 import random
 from enemy import Enemy1
 
@@ -19,6 +21,13 @@ class WaveManager:
         
         self.active_pool = []
         self.active_weights = []
+        
+        sound_path = os.path.join("assets", "sound", "spawn.mp3")
+        try:
+            self.spawn_sound = pygame.mixer.Sound(sound_path)
+            self.spawn_sound.set_volume(0.2)
+        except (pygame.error, FileNotFoundError):
+            self.spawn_sound = None
         
         self.setup_wave(self.current_wave)
     
@@ -88,6 +97,9 @@ class WaveManager:
         y = max(50, min(y, world_h - 50))
         
         enemies_group.add(enemy_cls(x, y))
+        
+        if self.spawn_sound:
+            self.spawn_sound.play()
     
     def end_wave(self, enemies_group):
         self.wave_active = False
