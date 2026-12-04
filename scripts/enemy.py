@@ -138,8 +138,12 @@ class Enemy1(Enemy):
         
 class Enemy2(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 2", hp=2, speed=4.5, damage=1, size=(60, 60), has_head=False)
+        super().__init__(x, y, "enemy 2", hp=2, speed=4, damage=1, size=(60, 60), has_head=False)
 
 class Enemy3(Enemy):
     def __init__(self, x, y):
         super().__init__(x, y, "enemy 3", hp=3, speed=3, damage=1, size=(120, 80), has_head=False)
+
+class Enemy4(Enemy):
+    def __init__(self, x, y,):
+        super().__init__(x, y, "enemy 4", hp=5, speed= 2.5, damage=2, size=(80, 80), has_head=False)
