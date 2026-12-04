@@ -28,6 +28,13 @@ class WaveManager:
             self.spawn_sound.set_volume(0.2)
         except (pygame.error, FileNotFoundError):
             self.spawn_sound = None
+            
+        clear_sound_path = os.path.join("assets", "sound", "win_wake.mp3")
+        try:
+            self.wave_clear_sound = pygame.mixer.Sound(clear_sound_path)
+            self.wave_clear_sound.set_volume(0.5)
+        except (pygame.error, FileNotFoundError):
+            self.wave_clear_sound = None
         
         self.setup_wave(self.current_wave)
     
@@ -104,6 +111,10 @@ class WaveManager:
     def end_wave(self, enemies_group):
         self.wave_active = False
         enemies_group.empty()
+        
+        if self.wave_clear_sound:
+            self.wave_clear_sound.play()
+            
         if self.current_wave >= self.max_waves:
             self.victory = True
         else:
