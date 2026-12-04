@@ -1,6 +1,7 @@
 import pygame
 import os
 import math
+import random
 
 def add_outline(image, outline_color=(0, 0, 0), thickness=2):
     mask = pygame.mask.from_surface(image)
@@ -82,5 +83,40 @@ class Bullet(pygame.sprite.Sprite):
             trail_x = pos[0] - offset_x
             trail_y = pos[1] - offset_y
             pygame.draw.circle(surface, (255, 200, 100), (int(trail_x), int(trail_y)), radius)
+        screen_pos = self.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
+        surface.blit(self.image, screen_pos)
+        
+class BloodParticle(pygame.sprite.Sprite):
+    def __init__(self, x, y):
+        super().__init__()
+        self.size = random.randint(4, 8)
+        self.image = pygame.Surface((self.size * 2, self.size * 2), pygame.SRCALPHA)
+        
+        pygame.draw.circle(self.image, (210, 20, 20), (self.size, self.size), self.size)
+        
+        self.rect = self.image.get_rect(center=(x, y))
+        self.x = float(x)
+        self.y = float(y)
+        
+        angle = random.uniform(0, math.pi * 2)
+        speed = random.uniform(2.0, 5.0)
+        self.dx = math.cos(angle) * speed
+        self.dy = math.sin(angle) * speed
+        
+        self.lifetime = random.randint(12, 20)
+        
+    def update(self):
+        self.x += self.dx
+        self.y += self.dy
+        self.rect.center = (round(self.x), round(self.y))
+        
+        self.dx *= 0.8
+        self.dy *= 0.8
+        
+        self.lifetime -= 1
+        if self.lifetime <= 0:
+            self.kill()
+    
+    def draw(self, surface, offset_x, offset_y):
         screen_pos = self.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
         surface.blit(self.image, screen_pos)
