@@ -33,10 +33,13 @@ class Player(pygame.sprite.Sprite):
         self.anim_timer = 0
         self.anim_speed = 120
         self._last_moving_state = False
+        self.facing_left = False
         
         self.weapon_angle = 0.0
         self.shoot_cooldown = 0
         self.shake_timer = 0
+        
+        self.invulnerable_timer = 0
         
         self.is_shooting_anim = False
         self.weapon_anim_index = 0
@@ -145,6 +148,9 @@ class Player(pygame.sprite.Sprite):
         
         self.facing_left = rel_x < 0
         
+        if self.invulnerable_timer > 0:
+            self.invulnerable_timer -= 1
+        
         self.animate()
              
         if self.shoot_cooldown > 0:
@@ -198,6 +204,12 @@ class Player(pygame.sprite.Sprite):
         frame = current_frames[self.anim_index]
         if self.facing_left:
             frame = pygame.transform.flip(frame, True, False)
+            
+        if self.invulnerable_timer > 0 and (self.invulnerable_timer // 5) % 2 == 0:
+            frame.set_alpha(110)
+        else:
+            frame.set_alpha(255)
+            
         self.image = frame
             
     def draw_weapon(self, surface):
@@ -217,7 +229,11 @@ class Player(pygame.sprite.Sprite):
         surface.blit(rotated_weapon, weapon_rect.topleft)
         
     def take_damage(self, amount):
+        if self.invulnerable_timer > 0:
+            return
+        
         self.hp = max(0, self.hp - amount)
+        self.invulnerable_timer = 75
         
     def heal(self, amount):
         self.hp = min(self.max_hp, self.hp + amount)
