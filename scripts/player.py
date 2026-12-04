@@ -25,7 +25,7 @@ class Player(pygame.sprite.Sprite):
         self.max_hp = 10
         self.hp = self.max_hp
         self.speed = 4.0
-        self.damage = 0.5
+        self.damage = 3
         self.fire_rate = 15
         
         self.is_moving = False
