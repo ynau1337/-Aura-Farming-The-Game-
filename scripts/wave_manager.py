@@ -1,0 +1,102 @@
+import random
+from enemy import Enemy1
+
+class WaveManager:
+    def __init__(self):
+        self.all_enemies = [Enemy1]
+        self.max_waves = 20
+        self.current_wave = 1
+        
+        self.wave_active = True
+        self.between_waves = False
+        self.victory = False
+        
+        self.wave_timer = 0.0
+        self.wave_duration = 20.0
+        
+        self.spawn_timer = 0.0
+        self.spawn_interval = 1.6
+        
+        self.active_pool = []
+        self.active_weights = []
+        
+        self.setup_wave(self.current_wave)
+    
+    def setup_wave(self, wave_num):
+        self.current_wave = wave_num
+        self.wave_active = True
+        self.between_waves = False
+        self.wave_timer = 0.0
+        
+        self.wave_duration = 20.0 + (wave_num - 1) * 2.0
+        self.spawn_interval = max(0.45, 1.6 - (wave_num - 1) * 0.06)
+        
+        if wave_num <=16:
+            unlocked = (wave_num + 1) // 2
+            self.active_pool = self.all_enemies[:unlocked]
+            
+            if wave_num % 2 == 1 and unlocked > 1:
+                old_weight = 50.0 / (unlocked - 1)
+                self.active_weights = [old_weight] * (unlocked - 1) + [50.0]
+            else:
+                self.active_weights = [1.0] * unlocked
+                
+        elif wave_num <= 19:
+            self.active_pool = self.all_enemies
+            self.active_weights = [1.0] * len(self.all_enemies)
+            
+        else:
+            self.wave_duration = 60.0
+            self.spawn_interval = 0.4
+            self.active_pool = []
+            self.active_weights = [30.0, 30.0, 40.0]
+            
+    def update(self, dt, enemies_group, world_w, world_h, offset_x, offset_y, screen_w, screen_h):
+        if not self.wave_active:
+            return
+        
+        self.wave_timer += dt
+        if self.wave_timer >= self.wave_duration:
+            self.end_wave(enemies_group)
+            return
+        
+        self.spawn_timer += dt
+        if self.spawn_timer >= self.spawn_interval:
+            self.spawn_timer = 0.0
+            self.spawn_enemy(enemies_group, world_w, world_h, offset_x, offset_y, screen_w, screen_h)
+    
+    def spawn_enemy(self, enemies_group, world_w, world_h, offset_x, offset_y, screen_w, screen_h):
+        enemy_cls = random.choices(self.active_pool, weights=self.active_weights, k=1)[0]
+        
+        margin = 60
+        side = random.choice(["top", "bottom", "left", "right"])
+        
+        if side == "top":
+            x = random.randint(int(offset_x), int(offset_x + screen_w))
+            y = offset_y - margin
+        elif side == "bottom":
+            x = random.randint(int(offset_x), int(offset_x + screen_w))
+            y = offset_y + screen_h + margin
+        elif side == "left":
+            x = offset_x - margin
+            y = random.randint(int(offset_y), int(offset_y + screen_h))
+        else:
+            x = offset_x + screen_w + margin
+            y = random.randint(int(offset_y), int(offset_y + screen_h))
+            
+        x = max(50, min(x, world_w - 50))
+        y = max(50, min(y, world_h - 50))
+        
+        enemies_group.add(enemy_cls(x, y))
+    
+    def end_wave(self, enemies_group):
+        self.wave_active = False
+        enemies_group.empty()
+        if self.current_wave >= self.max_waves:
+            self.victory = True
+        else:
+            self.between_waves = True
+            
+    def start_next_wave(self):
+        if self.current_wave < self.max_waves:
+            self.setup_wave(self.current_wave + 1)

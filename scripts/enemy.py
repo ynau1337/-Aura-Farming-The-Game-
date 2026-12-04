@@ -1,0 +1,121 @@
+import pygame
+import os
+import math
+
+class Enemy(pygame.sprite.Sprite):
+    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False):
+        super().__init__()
+        self.sprites_dir = os.path.join("assets", "enemy", folder_name)
+        self.size = size
+        self.has_head = has_head
+        
+        self.max_hp = hp
+        self.hp = hp
+        self.speed = speed
+        self.damage = damage
+        
+        self.frames = self.load_walk_frames(folder_name)
+        self.anim_index = 0
+        self.anim_timer = pygame.time.get_ticks()
+        self.anim_speed = 90
+        
+        self.image = self.frames[0] if self.frames else pygame.Surface(size, pygame.SRCALPHA)
+        self.rect = self.image.get_rect(center=(x, y))
+        
+        self.head_image = None
+        if self.has_head:
+            self.load_head(folder_name)
+            
+        self.x = float(x)
+        self.y = float(y)
+        self.fancing_left = False
+        self.is_dead = False
+    
+    def load_walk_frames(self, folder_name):
+        frames = []
+        if not os.path.exists(self.sprites_dir):
+            surf = pygame.Surface(self.size, pygame.SRCALPHA)
+            surf.fill(200, 50, 50)
+            return [surf]
+        for filename in sorted(os.listdir(self.sprites_dir)):
+            if filename.lower().endswith(".png") and "head" not in filename.lower():
+                path = os.path.join(self.sprites_dir, filename)
+                try:
+                    img = pygame.image.load(path).convert_alpha()
+                    img = pygame.transform.scale(img, self.size)
+                    frames.append(img)
+                except pygame.error:
+                    pass
+        if not frames:
+            surf = pygame.Surface(self.size, pygame.SRCALPHA)
+            surf.fill((200, 50, 50))
+            frames = [surf]
+        return frames
+    
+    def load_head(self, folder_name):
+        prefix = folder_name.replace(" ", "")
+        for filename in sorted(os.listdir(self.sprites_dir)):
+            if "head" in filename.lower() and filename.lower().endswith(".png"):
+                path = os.path.join(self.sprites_dir, filename)
+                try:
+                    img = pygame.image.load(path).convert_alpha()
+                    head_size = (int(self.size[0] * 0.65), int(self.size[1] * 0.65))
+                    self.head_image = pygame.transform.scale(img, head_size)
+                    break
+                except pygame.error:
+                    pass
+                
+    def update(self, player):
+        if self.is_dead:
+            return
+        dx = player.x - self.x
+        dy = player.y - self.y
+        dist = math.hypot(dx, dy)
+        if dist > 0:
+            self.x += (dx / dist) * self.speed
+            self.y += (dy / dist) * self.speed
+            self.fancing_left = dx < 0
+        self.rect.center = (round(self.x), round(self.y))
+        self.animate()
+        
+    def take_damage(self, amount):
+        if self.is_dead:
+            return 
+        self.hp -= amount
+        if self.hp <= 0:
+            self.hp = 0
+            self.is_dead = True
+            self.kill()
+            
+    def animate(self):
+        if len(self.frames) <= 1:
+            return
+        now = pygame.time.get_ticks()
+        if now - self.anim_timer < self.anim_speed:
+            return
+        self.anim_timer = now
+        self.anim_index = (self.anim_index + 1) % len(self.frames)
+        
+    def draw(self, surface, offset_x, offset_y):
+        if not self.frames:
+            return
+        
+        current_frame = self.frames[self.anim_index % len(self.frames)]
+        if self.fancing_left:
+            current_frame = pygame.transform.flip(current_frame, True, False)
+            
+        screen_pos = self.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
+        surface.blit(current_frame, screen_pos)
+        
+        if self.head_image:
+            head_frame = self.head_image
+            if self.fancing_left:
+                head_frame = pygame.transform.flip(head_frame, True, False)
+                
+            head_x = screen_pos + (self.size[0] - head_frame.get_width()) // 2
+            head_y = screen_pos + int(self.size[1] * 0.15)
+            surface.blit(head_frame, (head_x, head_y))
+            
+class Enemy1(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 1", hp=2, speed=2.5, damage=1, size=(80, 80), has_head=False)
