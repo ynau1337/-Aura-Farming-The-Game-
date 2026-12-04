@@ -20,8 +20,9 @@ def add_outline(image, outline_color=(0, 0, 0), thickness=2):
     return outlined_surf
 
 class Bullet(pygame.sprite.Sprite):
-    def __init__(self, x, y, angle):
+    def __init__(self, x, y, angle, damage=1):
         super().__init__()
+        self.damage = damage
         
         sprite_size = (16, 8)
         base_image = None
