@@ -134,4 +134,8 @@ class Enemy(pygame.sprite.Sprite):
             
 class Enemy1(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 1", hp=2, speed=2.5, damage=1, size=(80, 80), has_head=False)
+        super().__init__(x, y, "enemy 1", hp=2, speed=3, damage=1, size=(80, 80), has_head=False)
+        
+class Enemy2(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 2", hp=2, speed=4.5, damage=1, size=(80, 80), has_head=False)
