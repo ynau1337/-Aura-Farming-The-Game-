@@ -5,6 +5,7 @@ import random
 
 from player import Player
 from ui import MapManager, UI
+from wave_manager import WaveManager
 
 def main():
     pygame.init()
@@ -22,24 +23,31 @@ def main():
     
     all_sprites = pygame.sprite.Group()
     bullets_group = pygame.sprite.Group()
+    enemies_group = pygame.sprite.Group()
     
     player = Player(1250, 1250)
     all_sprites.add(player)
     
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
-    
     ui = UI(SCREEN_WIDTH, SCREEN_HEIGHT)
+    wave_manager = WaveManager()
     
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
     
+    player_invuln_timer = 0
+    
     running = True
     while running:
+        dt = clock.tick(FPS) / 1000.0
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                running = False
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    running = False
+                if event.key == pygame.K_SPACE and wave_manager.between_waves:
+                    wave_manager.start_next_wave()
             
         player.update(bullets_group)
         bullets_group.update()
@@ -50,6 +58,24 @@ def main():
         
         offset_x = player.rect.centerx - SCREEN_WIDTH // 2
         offset_y = player.rect.centery - SCREEN_HEIGHT // 2
+        
+        wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
+        enemies_group.update(player)
+        
+        hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, True)
+        for enemy, hit_bullets in hits.items():
+            if not enemy.is_dead:
+                for b in hit_bullets:
+                    enemy.take_damage(b.damage)
+                    
+        if player_invuln_timer > 0:
+            player_invuln_timer -= 1
+        else:
+            for enemy in enemies_group:
+                if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
+                    player.take_damage(enemy.damage)
+                    player_invuln_timer = 30
+                    break
         
         if player.shake_timer > 0:
             offset_x += random.randint(-2, 2)
@@ -72,6 +98,9 @@ def main():
         for sprite in all_sprites:
             screen_pos = sprite.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
             screen.blit(sprite.image, screen_pos)
+            
+        for enemy in enemies_group:
+            enemy.draw(screen, offset_x, offset_y)
         
         for bullet in bullets_group:
             bullet.draw(screen, offset_x, offset_y)
@@ -82,13 +111,13 @@ def main():
         player.rect.center = original_center
         
         ui.draw(screen, player)
+        ui.draw_wave_info(screen, wave_manager)
         
         mouse_pos = pygame.mouse.get_pos()
         crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
         screen.blit(crosshair_img, crosshair_rect)
         
         pygame.display.flip()
-        clock.tick(FPS)
         
     pygame.quit()
     sys.exit()
