@@ -175,3 +175,25 @@ class UI:
             text_x = start_x + padding_x + icon.get_width() + icon_spacing
             surface.blit(text_surf, (text_x, current_y))
             current_y += text_surf.get_height() + line_spacing
+            
+    def draw_wave_info(self, surface, wave_manager):
+        wave_surf = self.font_bold.render(f"Волна {wave_manager.current_wave} / {wave_manager.max_waves}", True, (255, 255, 255))
+        wave_rect = wave_surf.get_rect(midtop=(self.width // 2, 15))
+        surface.blit(wave_surf, wave_rect)
+        
+        if wave_manager.wave_active:
+            time_left = max(0, int(wave_manager.wave_duration - wave_manager.wave_timer))
+            timer_color = (255, 80, 80) if time_left <= 5 else (230, 230, 230)
+            timer_surf = self.font_bold.render(f"{time_left}", True, timer_color)
+            timer_rect = timer_surf.get_rect(midtop=(self.width // 2, wave_rect.bottom + 6))
+            surface.blit(timer_surf, timer_rect)
+        
+        elif wave_manager.between_waves:
+            msg_surf = self.font_bold.render("Волна пройдена! Нажми [SPACE] для следующей", True, (100, 255, 120))
+            msg_rect = msg_surf.get_rect(center=(self.width // 2, self.height // 2 - 120))
+            surface.blit(msg_surf, msg_rect)
+        
+        elif wave_manager.victory:
+            win_surf = self.font_bold.render("ПОБЕДА! Все 20 волн пройдены!", True, (255, 215, 0))
+            win_rect = win_surf.get_rect(center=(self.width // 2, self.height // 2))
+            surface.blit(win_surf, win_rect)
