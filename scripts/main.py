@@ -4,6 +4,7 @@ import sys
 import random
 
 from player import Player
+from weapon import BloodParticle
 from ui import MapManager, UI
 from wave_manager import WaveManager
 
@@ -24,6 +25,7 @@ def main():
     all_sprites = pygame.sprite.Group()
     bullets_group = pygame.sprite.Group()
     enemies_group = pygame.sprite.Group()
+    particles_group = pygame.sprite.Group()
     
     player = Player(1250, 1250)
     all_sprites.add(player)
@@ -61,12 +63,15 @@ def main():
         
         wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
         enemies_group.update(player)
+        particles_group.update()
         
         hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, True)
         for enemy, hit_bullets in hits.items():
             if not enemy.is_dead:
                 for b in hit_bullets:
                     enemy.take_damage(b.damage)
+                    for _ in range(random.randint(4, 6)):
+                        particles_group.add(BloodParticle(enemy.rect.centerx, enemy.rect.centery))
                     
         if player_invuln_timer > 0:
             player_invuln_timer -= 1
@@ -104,6 +109,9 @@ def main():
         
         for bullet in bullets_group:
             bullet.draw(screen, offset_x, offset_y)
+            
+        for particle in particles_group:
+            particle.draw(screen, offset_x, offset_y)
         
         original_center = player.rect.center
         player.rect.center = (original_center[0] - offset_x, original_center[1] - offset_y)
