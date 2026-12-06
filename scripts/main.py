@@ -4,7 +4,7 @@ import sys
 import random
 
 from player import Player
-from ui import MapManager
+from ui import MapManager, UI
 
 def main():
     pygame.init()
@@ -27,6 +27,8 @@ def main():
     all_sprites.add(player)
     
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
+    
+    ui = UI(SCREEN_WIDTH, SCREEN_HEIGHT)
     
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
@@ -78,6 +80,8 @@ def main():
         player.rect.center = (original_center[0] - offset_x, original_center[1] - offset_y)
         player.draw_weapon(screen)
         player.rect.center = original_center
+        
+        ui.draw(screen, player)
         
         mouse_pos = pygame.mouse.get_pos()
         crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
