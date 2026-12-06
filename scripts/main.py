@@ -3,7 +3,7 @@ import os
 import sys
 import random
 import cv2
-
+import ctypes
 
 from player import Player
 from weapon import BloodParticle
@@ -128,8 +128,9 @@ def main():
         if player.hp <= 0:
             video_file = os.path.join("assets", "video", "game_over.mp4")
             play_game_over_video(screen, video_file)
-            running = False
-            continue
+            pygame.quit()
+            ctypes.windll.user32.MessageBoxW(0, "ПАДИ НИЦ!!! СКЛОНИСЬ СМЕРД!!!", "Казуал: поражение", 0x10)
+            sys.exit()
         
         if player.shake_timer > 0:
             offset_x += random.randint(-2, 2)
