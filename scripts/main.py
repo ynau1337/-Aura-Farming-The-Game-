@@ -37,8 +37,6 @@ def main():
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
     
-    player_invuln_timer = 0
-    
     running = True
     while running:
         dt = clock.tick(FPS) / 1000.0
@@ -72,15 +70,14 @@ def main():
                     enemy.take_damage(b.damage)
                     for _ in range(random.randint(4, 6)):
                         particles_group.add(BloodParticle(enemy.rect.centerx, enemy.rect.centery))
-                    
-        if player_invuln_timer > 0:
-            player_invuln_timer -= 1
-        else:
-            for enemy in enemies_group:
-                if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
+                        
+        for enemy in enemies_group:
+            if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
+                if player.invulnerable_timer == 0:
                     player.take_damage(enemy.damage)
-                    player_invuln_timer = 30
-                    break
+                    for _ in range(random.randint(3, 5)):
+                        particles_group.add(BloodParticle(player.rect.centerx, player.rect.centery))
+                break
         
         if player.shake_timer > 0:
             offset_x += random.randint(-2, 2)
