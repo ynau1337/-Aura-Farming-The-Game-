@@ -2,11 +2,57 @@ import pygame
 import os
 import sys
 import random
+import cv2
+
 
 from player import Player
 from weapon import BloodParticle
 from ui import MapManager, UI
 from wave_manager import WaveManager
+
+def play_game_over_video(screen, video_path):
+    if not os.path.exists(video_path):
+        print(f"Видео не найдено по пути: {video_path}")
+        return
+    
+    sound_path = os.path.join("assets", "video", "game_over.mp3")
+    if os.path.exists(sound_path):
+        pygame.mixer.music.load(sound_path)
+        pygame.mixer.music.set_volume(0.4)
+        pygame.mixer.music.play()
+    
+    cap = cv2.VideoCapture(video_path)
+    fps = cap.get(cv2.CAP_PROP_FPS)
+    if fps <= 0:
+        fps = 30
+    clock = pygame.time.Clock()
+
+    running_video = True
+    while running_video:
+        ret, frame = cap.read()
+        if not ret:
+            break
+
+        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        frame = cv2.transpose(frame)
+        frame_surface = pygame.surfarray.make_surface(frame)
+        frame_surface = pygame.transform.scale(frame_surface, screen.get_size())
+
+        for event in pygame.event.get():
+            if event.type == pygame.QUIT:
+                cap.release()
+                pygame.quit()
+                sys.exit()
+            if event.type == pygame.KEYDOWN:
+                if event.key in (pygame.K_SPACE, pygame.K_RETURN, pygame.K_ESCAPE):
+                    running_video = False
+
+        screen.blit(frame_surface, (0, 0))
+        pygame.display.flip()
+        clock.tick(fps)
+
+    cap.release()
+    pygame.mixer.music.stop()
 
 def main():
     pygame.init()
@@ -78,6 +124,12 @@ def main():
                     for _ in range(random.randint(3, 5)):
                         particles_group.add(BloodParticle(player.rect.centerx, player.rect.centery))
                 break
+        
+        if player.hp <= 0:
+            video_file = os.path.join("assets", "video", "game_over.mp4")
+            play_game_over_video(screen, video_file)
+            running = False
+            continue
         
         if player.shake_timer > 0:
             offset_x += random.randint(-2, 2)
