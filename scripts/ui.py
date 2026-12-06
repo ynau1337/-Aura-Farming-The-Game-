@@ -103,3 +103,75 @@ class MapManager:
 
         border_rect = pygame.Rect(-offset_x, -offset_y, self.world_width, self.world_height)
         pygame.draw.rect(screen, (200, 50, 50), border_rect, 4)
+        
+class UI:
+    def __init__(self, width, height):
+        self.width = width
+        self.height = height
+        
+        font_path = os.path.join("assets", "font", "BoldPixels.ttf")
+        
+        if os.path.exists(font_path):
+            self.font = pygame.font.Font(font_path, 26)
+            self.font_bold = pygame.font.Font(font_path, 34)
+        else:
+            self.font = pygame.font.SysFont("Arial", 26)
+            self.font_bold = pygame.font.SysFont("Arial", 32, bold=True)
+            
+        icon_size = (24, 24)
+        hp_icon_size = (36, 36)
+        sprites_dir = os.path.join("assets", "sprites")
+            
+        def load_icon(filename, size=icon_size):
+            path = os.path.join(sprites_dir, filename)
+            if os.path.exists(path):
+                try:
+                    img = pygame.image.load(path).convert_alpha()
+                    return pygame.transform.scale(img, icon_size)
+                except pygame.error:
+                    pass
+            surf = pygame.Surface(icon_size, pygame.SRCALPHA)
+            return surf
+        
+        self.icons = {
+            "hp": load_icon("icon_hp.png", hp_icon_size),
+            "damage": load_icon("icon_damage.png"),
+            "speed": load_icon("icon_speed.png"),
+            "fire_rate": load_icon("icon_fire.png")
+        }
+        
+    def draw(self, surface, player):
+        hp_text = f"HP: {player.hp} / {player.max_hp}"
+        items = [
+            (hp_text, self.font_bold, (255, 60, 60), self.icons["hp"]),
+            (f"Урон: {player.damage}", self.font, (240, 240, 240), self.icons["damage"]),
+            (f"Скорость: {player.speed:.1f}", self.font, (240, 240, 240), self.icons["speed"]),
+            (f"Скорострельность: {player.fire_rate}", self.font, (240, 240, 240), self.icons["fire_rate"])
+        ]
+        
+        rendered_items = []
+        for text, font_obj, color, icon in items:
+            text_surf = font_obj.render(text, True, color)
+            rendered_items.append((text_surf, icon))
+            
+        padding_x = 12
+        padding_y = 10
+        icon_spacing = 8
+        line_spacing = 12
+        
+        max_w = max(icon.get_width() + icon_spacing + text_surf.get_width() for text_surf, icon in rendered_items)
+        total_h = sum(max(text_surf.get_height(), icon.get_height()) for text_surf, icon in rendered_items) + line_spacing * (len(rendered_items) - 1)
+        
+        bg_surf = pygame.Surface((max_w + padding_x * 2, total_h + padding_y * 2), pygame.SRCALPHA)
+        bg_surf.fill((20, 20, 20, 160))
+        
+        start_x, start_y = 15, 15
+        surface.blit(bg_surf, (start_x, start_y))
+        
+        current_y = start_y + padding_y
+        for i, (text_surf, icon) in enumerate(rendered_items):
+            icon_y = current_y + (text_surf.get_height() - icon.get_height()) // 2
+            surface.blit(icon, (start_x + padding_x, icon_y))
+            text_x = start_x + padding_x + icon.get_width() + icon_spacing
+            surface.blit(text_surf, (text_x, current_y))
+            current_y += text_surf.get_height() + line_spacing
