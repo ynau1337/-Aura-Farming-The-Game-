@@ -15,7 +15,7 @@ def play_game_over_video(screen, video_path):
         print(f"Видео не найдено по пути: {video_path}")
         return
     
-    sound_path = os.path.join("assets", "video", "game_over.mp3")
+    sound_path = os.path.join("assets", "sound", "game_over.mp3")
     if os.path.exists(sound_path):
         pygame.mixer.music.load(sound_path)
         pygame.mixer.music.set_volume(0.4)
@@ -65,6 +65,41 @@ def main():
     clock = pygame.time.Clock()
     FPS = 60
     
+    playlist = [
+        os.path.join("assets", "sound", "bg", "track1.mp3"),
+        os.path.join("assets", "sound", "bg", "track2.mp3"),
+        os.path.join("assets", "sound", "bg", "track3.mp3"),
+        os.path.join("assets", "sound", "bg", "track4.mp3"),
+        os.path.join("assets", "sound", "bg", "track5.mp3"),
+        os.path.join("assets", "sound", "bg", "track6.mp3"),
+        os.path.join("assets", "sound", "bg", "track7.mp3"),
+        os.path.join("assets", "sound", "bg", "track8.mp3"),
+        os.path.join("assets", "sound", "bg", "track9.mp3"),
+        os.path.join("assets", "sound", "bg", "track10.mp3"),
+        os.path.join("assets", "sound", "bg", "track11.mp3"),
+        os.path.join("assets", "sound", "bg", "track12.mp3"),
+    ]
+    random.shuffle(playlist)
+    current_track_index = 0
+
+    def play_next_track():
+        nonlocal current_track_index
+        if not playlist:
+            return
+        if current_track_index >= len(playlist):
+            random.shuffle(playlist)
+            current_track_index = 0
+        
+        track_path = playlist[current_track_index]
+        if os.path.exists(track_path):
+            pygame.mixer.music.load(track_path)
+            pygame.mixer.music.set_volume(0.5)
+            pygame.mixer.music.play()
+            current_track_index += 1
+
+    play_next_track()
+    pygame.mixer.music.set_endevent(pygame.USEREVENT)
+    
     WORLD_WIDTH = 2500
     WORLD_HEIGHT = 2500
     
@@ -94,6 +129,8 @@ def main():
                     running = False
                 if event.key == pygame.K_SPACE and wave_manager.between_waves:
                     wave_manager.start_next_wave()
+            if event.type == pygame.USEREVENT:
+                play_next_track()
             
         player.update(bullets_group)
         bullets_group.update()
