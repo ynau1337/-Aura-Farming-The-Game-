@@ -71,7 +71,7 @@ class Enemy(pygame.sprite.Sprite):
                 path = os.path.join(self.sprites_dir, filename)
                 try:
                     img = pygame.image.load(path).convert_alpha()
-                    head_size = (int(self.size[0] * 0.65), int(self.size[1] * 0.65))
+                    head_size = (int(self.size[0] * 1.0), int(self.size[1] * 1.0))
                     self.head_image = pygame.transform.scale(img, head_size)
                     break
                 except pygame.error:
@@ -128,8 +128,8 @@ class Enemy(pygame.sprite.Sprite):
             if self.fancing_left:
                 head_frame = pygame.transform.flip(head_frame, True, False)
                 
-            head_x = screen_pos + (self.size[0] - head_frame.get_width()) // 2
-            head_y = screen_pos + int(self.size[1] * 0.15)
+            head_x = screen_pos.x + (self.size[0] - head_frame.get_width()) // 2
+            head_y = screen_pos.y - int(head_frame.get_height() * 0.45)
             surface.blit(head_frame, (head_x, head_y))
             
 class Enemy1(Enemy):
@@ -150,4 +150,4 @@ class Enemy4(Enemy):
         
 class Enemy5(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 5", hp=5, speed=3, damage=1, size=(100, 100), has_head=True)
+        super().__init__(x, y, "enemy 5", hp=5, speed=3, damage=1, size=(80, 80), has_head=True)
