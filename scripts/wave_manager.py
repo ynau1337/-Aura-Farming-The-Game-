@@ -1,11 +1,11 @@
 import pygame
 import os
 import random
-from enemy import Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6
+from enemy import Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6, Enemy7
 
 class WaveManager:
     def __init__(self):
-        self.all_enemies = [Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6]
+        self.all_enemies = [Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6, Enemy7]
         self.max_waves = 20
         self.current_wave = 1
         
