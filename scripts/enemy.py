@@ -4,11 +4,13 @@ import math
 
 class Enemy(pygame.sprite.Sprite):
     death_sound = None
-    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False):
+    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False, head_size=None, head_offset=(0, 0)):
         super().__init__()
         self.sprites_dir = os.path.join("assets", "enemy", folder_name)
         self.size = size
         self.has_head = has_head
+        self.head_size = head_size
+        self.head_offset = head_offset
         
         if Enemy.death_sound is None:
             sound_path = os.path.join("assets", "sound", "death.mp3")
@@ -65,14 +67,18 @@ class Enemy(pygame.sprite.Sprite):
         return frames
     
     def load_head(self, folder_name):
-        prefix = folder_name.replace(" ", "")
         for filename in sorted(os.listdir(self.sprites_dir)):
             if "head" in filename.lower() and filename.lower().endswith(".png"):
                 path = os.path.join(self.sprites_dir, filename)
                 try:
                     img = pygame.image.load(path).convert_alpha()
-                    head_size = (int(self.size[0] * 0.65), int(self.size[1] * 0.65))
-                    self.head_image = pygame.transform.scale(img, head_size)
+                    if isinstance(self.head_size, tuple):
+                        target_size = self.head_size
+                    elif isinstance(self.head_size, (int, float)):
+                        target_size = (int(self.size[0] * self.head_size), int(self.size[1] * self.head_size))
+                    else:
+                        target_size = (int(self.size[0] * 0.65), int(self.size[1] * 0.65))
+                    self.head_image = pygame.transform.scale(img, target_size)
                     break
                 except pygame.error:
                     pass
@@ -127,11 +133,40 @@ class Enemy(pygame.sprite.Sprite):
             head_frame = self.head_image
             if self.fancing_left:
                 head_frame = pygame.transform.flip(head_frame, True, False)
-                
-            head_x = screen_pos + (self.size[0] - head_frame.get_width()) // 2
-            head_y = screen_pos + int(self.size[1] * 0.15)
+            
+            offset_x_head, offset_y_head = self.head_offset    
+            head_x = screen_pos.x + (self.size[0] - head_frame.get_width()) // 2 + offset_x_head
+            head_y = screen_pos.y - int(head_frame.get_height() * 0.45) + offset_y_head
             surface.blit(head_frame, (head_x, head_y))
             
 class Enemy1(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 1", hp=2, speed=2.5, damage=1, size=(80, 80), has_head=False)
+        super().__init__(x, y, "enemy 1", hp=2, speed=3, damage=1, size=(80, 80), has_head=False)
+        
+class Enemy2(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 2", hp=1.5, speed=4, damage=1, size=(60, 60), has_head=False)
+
+class Enemy3(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 3", hp=3, speed=3, damage=1, size=(120, 80), has_head=False)
+
+class Enemy4(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 4", hp=5, speed=2.5, damage=2, size=(80, 80), has_head=False)
+        
+class Enemy5(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 5", hp=5, speed=3, damage=1, size=(80, 80), has_head=True, head_size=(80, 80))
+        
+class Enemy6(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 6", hp=6, speed=2.5, damage=2, size=(80, 80), has_head=True, head_size=(85, 85))
+    
+class Enemy7(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 7", hp=3, speed=4.5, damage=3, size=(80, 80), has_head=True, head_size=(150, 150))
+        
+class Enemy8(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 8", hp=10, speed=2, damage=4, size=(220, 220), has_head=True, head_size=(120, 120), head_offset=(0,40))

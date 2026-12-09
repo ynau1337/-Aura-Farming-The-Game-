@@ -25,7 +25,7 @@ class Player(pygame.sprite.Sprite):
         self.max_hp = 10
         self.hp = self.max_hp
         self.speed = 4.0
-        self.damage = 1
+        self.damage = 0.5
         self.fire_rate = 15
         
         self.is_moving = False
@@ -174,7 +174,7 @@ class Player(pygame.sprite.Sprite):
         self.animate_weapon()
         
     def shoot(self, bullets_group):
-        muzzle_distance = 45
+        muzzle_distance = 90
         spawn_x = self.rect.centerx + math.cos(self.weapon_angle) * muzzle_distance
         spawn_y = self.rect.centery + math.sin(self.weapon_angle) * muzzle_distance
 
