@@ -151,3 +151,7 @@ class Enemy4(Enemy):
 class Enemy5(Enemy):
     def __init__(self, x, y):
         super().__init__(x, y, "enemy 5", hp=5, speed=3, damage=1, size=(80, 80), has_head=True)
+        
+class Enemy6(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 6", hp=6, speed=2.5, damage=2, size=(80, 80), has_head=True)
