@@ -4,11 +4,12 @@ import math
 
 class Enemy(pygame.sprite.Sprite):
     death_sound = None
-    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False):
+    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False, head_size=None):
         super().__init__()
         self.sprites_dir = os.path.join("assets", "enemy", folder_name)
         self.size = size
         self.has_head = has_head
+        self.head_size = head_size
         
         if Enemy.death_sound is None:
             sound_path = os.path.join("assets", "sound", "death.mp3")
@@ -159,3 +160,7 @@ class Enemy6(Enemy):
 class Enemy7(Enemy):
     def __init__(self, x, y):
         super().__init__(x, y, "enemy 7", hp=3, speed=4.5, damage=3, size=(80, 80), has_head=True)
+        
+class Enemy8(Enemy):
+    def __init__(self, x, y):
+        super().__init__(x, y, "enemy 8", hp=10, speed=2, damage=2, size=(100, 100), has_head=True)
