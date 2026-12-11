@@ -44,7 +44,7 @@ class Player(pygame.sprite.Sprite):
         sound_path = os.path.join("assets", "sound", "shoot.mp3")
         try:
             self.shoot_sound = pygame.mixer.Sound(sound_path)
-            self.shoot_sound.set_volume(0.1)
+            self.shoot_sound.set_volume(0.15)
         except (pygame.error, FileNotFoundError):
             self.shoot_sound = None
         
