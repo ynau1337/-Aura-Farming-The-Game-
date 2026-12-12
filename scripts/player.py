@@ -51,6 +51,7 @@ class Player(pygame.sprite.Sprite):
         
         self.max_dashes_per_wave = 2
         self.dashes_left = self.max_dashes_per_wave
+        self.prev_shift_pressed = False
         
         sound_path = os.path.join("assets", "sound", "shoot.mp3")
         try:
@@ -158,7 +159,10 @@ class Player(pygame.sprite.Sprite):
             self.invulnerable_timer -= 1
             
         shift_pressed = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
-        if shift_pressed and self.dashes_left > 0 and self.dash_timer == 0:
+        shift_just_pressed = shift_pressed and not self.prev_shift_pressed
+        self.prev_shift_pressed = shift_pressed
+
+        if shift_just_pressed and self.dashes_left > 0 and self.dash_timer == 0:
             self.dashes_left -= 1
             self.dash_timer = self.dash_duration
             if dx != 0.0 or dy != 0.0:
