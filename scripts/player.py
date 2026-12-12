@@ -53,6 +53,8 @@ class Player(pygame.sprite.Sprite):
         self.dashes_left = self.max_dashes_per_wave
         self.prev_shift_pressed = False
         
+        self.dash_afterimages = []
+        
         sound_path = os.path.join("assets", "sound", "shoot.mp3")
         try:
             self.shoot_sound = pygame.mixer.Sound(sound_path)
@@ -178,10 +180,28 @@ class Player(pygame.sprite.Sprite):
             self.is_moving = True
             self.x += self.dash_dx * self.dash_speed
             self.y += self.dash_dy * self.dash_speed
+            
+            if self.dash_timer % 2 == 0 and self.image is not None:
+                ghost = self.image.copy()
+                ghost.set_alpha(135)
+                self.dash_afterimages.append({
+                    "surf": ghost,
+                    "x": self.x,
+                    "y": self.y,
+                    "alpha": 135.0,
+                })
         else:
             self.is_moving = (dx != 0.0 or dy != 0.0)
             self.x += dx * self.speed
             self.y += dy * self.speed
+            
+        updated_ghosts = []
+        for ghost in self.dash_afterimages:
+            ghost["alpha"] -= 18.0
+            if ghost["alpha"] > 0:
+                ghost["surf"].set_alpha(int(ghost["alpha"]))
+                updated_ghosts.append(ghost)
+        self.dash_afterimages = updated_ghosts
         
         half_w = self.rect.width // 2
         half_h = self.rect.height // 2
