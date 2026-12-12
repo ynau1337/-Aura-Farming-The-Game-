@@ -43,11 +43,14 @@ class Player(pygame.sprite.Sprite):
         
         self.dash_timer = 0
         self.dash_cooldown = 0
-        self.dash_duration = 11
+        self.dash_duration = 12
         self.dash_cooldown_max = 45
-        self.dash_speed = 13.5
+        self.dash_speed = 16
         self.dash_dx = 0.0
         self.dash_dy = 0.0
+        
+        self.max_dashes_per_wave = 2
+        self.dashes_left = self.max_dashes_per_wave
         
         sound_path = os.path.join("assets", "sound", "shoot.mp3")
         try:
@@ -155,9 +158,9 @@ class Player(pygame.sprite.Sprite):
             self.invulnerable_timer -= 1
             
         shift_pressed = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
-        if shift_pressed and self.dash_cooldown == 0 and self.dash_timer == 0:
+        if shift_pressed and self.dashes_left > 0 and self.dash_timer == 0:
+            self.dashes_left -= 1
             self.dash_timer = self.dash_duration
-            self.dash_cooldown = self.dash_cooldown_max
             if dx != 0.0 or dy != 0.0:
                 self.dash_dx = dx
                 self.dash_dy = dy
@@ -236,12 +239,12 @@ class Player(pygame.sprite.Sprite):
             self.anim_timer = now
             self.anim_index = (self.anim_index + 1) % len(current_frames)
         
-        frame = current_frames[self.anim_index]
+        frame = current_frames[self.anim_index].copy()
         if self.facing_left:
             frame = pygame.transform.flip(frame, True, False)
             
         if self.dash_timer > 0:
-            frame.set_alpha()
+            frame.set_alpha(165)
         elif self.invulnerable_timer > 0 and (self.invulnerable_timer // 5) % 2 == 0:
             frame.set_alpha(110)
         else:
@@ -274,6 +277,9 @@ class Player(pygame.sprite.Sprite):
         
     def heal(self, amount):
         self.hp = min(self.max_hp, self.hp + amount)
+        
+    def reset_wave_dashes(self):
+        self.dashes_left = self.max_dashes_per_wave
         
     def apply_upgrade(self, stat, value):
         if stat == "max_hp":
