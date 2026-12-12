@@ -43,9 +43,9 @@ class Player(pygame.sprite.Sprite):
         
         self.dash_timer = 0
         self.dash_cooldown = 0
-        self.dash_duration = 12
+        self.dash_duration = 14
         self.dash_cooldown_max = 45
-        self.dash_speed = 16
+        self.dash_speed = 18.5
         self.dash_dx = 0.0
         self.dash_dy = 0.0
         
