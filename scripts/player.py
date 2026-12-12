@@ -41,6 +41,14 @@ class Player(pygame.sprite.Sprite):
         
         self.invulnerable_timer = 0
         
+        self.dash_timer = 0
+        self.dash_cooldown = 0
+        self.dash_duration = 11
+        self.dash_cooldown_max = 45
+        self.dash_speed = 13.5
+        self.dash_dx = 0.0
+        self.dash_dy = 0.0
+        
         sound_path = os.path.join("assets", "sound", "shoot.mp3")
         try:
             self.shoot_sound = pygame.mixer.Sound(sound_path)
@@ -131,18 +139,6 @@ class Player(pygame.sprite.Sprite):
             if dx != 0 and dy != 0:
                 dx *= 0.7071
                 dy *= 0.7071
-        else:
-            self.is_moving = False
-            
-        self.x += dx * self.speed
-        self.y += dy * self.speed
-        
-        half_w = self.rect.width // 2
-        half_h = self.rect.height // 2
-        self.x = max(half_w, min(self.x, 2500 - half_w))
-        self.y = max(half_h, min(self.y, 2500 - half_h))
-        
-        self.rect.center = (round(self.x), round(self.y))
             
         screen_w, screen_h = pygame.display.get_surface().get_size()
         screen_center_x = screen_w // 2
@@ -157,6 +153,35 @@ class Player(pygame.sprite.Sprite):
         
         if self.invulnerable_timer > 0:
             self.invulnerable_timer -= 1
+            
+        shift_pressed = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
+        if shift_pressed and self.dash_cooldown == 0 and self.dash_timer == 0:
+            self.dash_timer = self.dash_duration
+            self.dash_cooldown = self.dash_cooldown_max
+            if dx != 0.0 or dy != 0.0:
+                self.dash_dx = dx
+                self.dash_dy = dy
+            else:
+                self.dash_dx = math.cos(self.weapon_angle)
+                self.dash_dy = math.sin(self.weapon_angle)
+            self.invulnerable_timer = max(self.invulnerable_timer, self.dash_duration + 4)
+            
+        if self.dash_timer > 0:
+            self.dash_timer -= 1
+            self.is_moving = True
+            self.x += self.dash_dx * self.dash_speed
+            self.y += self.dash_dy * self.dash_speed
+        else:
+            self.is_moving = (dx != 0.0 or dy != 0.0)
+            self.x += dx * self.speed
+            self.y += dy * self.speed
+        
+        half_w = self.rect.width // 2
+        half_h = self.rect.height // 2
+        self.x = max(half_w, min(self.x, 2500 - half_w))
+        self.y = max(half_h, min(self.y, 2500 - half_h))
+        
+        self.rect.center = (round(self.x), round(self.y))
         
         self.animate()
              
@@ -215,7 +240,9 @@ class Player(pygame.sprite.Sprite):
         if self.facing_left:
             frame = pygame.transform.flip(frame, True, False)
             
-        if self.invulnerable_timer > 0 and (self.invulnerable_timer // 5) % 2 == 0:
+        if self.dash_timer > 0:
+            frame.set_alpha()
+        elif self.invulnerable_timer > 0 and (self.invulnerable_timer // 5) % 2 == 0:
             frame.set_alpha(110)
         else:
             frame.set_alpha(255)
