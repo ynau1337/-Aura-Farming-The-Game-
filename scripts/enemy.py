@@ -49,7 +49,7 @@ class Enemy(pygame.sprite.Sprite):
         frames = []
         if not os.path.exists(self.sprites_dir):
             surf = pygame.Surface(self.size, pygame.SRCALPHA)
-            surf.fill(200, 50, 50)
+            surf.fill((200, 50, 50))
             return [surf]
         for filename in sorted(os.listdir(self.sprites_dir)):
             if filename.lower().endswith(".png") and "head" not in filename.lower():
