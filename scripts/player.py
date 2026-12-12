@@ -266,7 +266,7 @@ class Player(pygame.sprite.Sprite):
         surface.blit(rotated_weapon, weapon_rect.topleft)
         
     def take_damage(self, amount):
-        if self.invulnerable_timer > 0:
+        if self.invulnerable_timer > 0 or self.dash_timer > 0:
             return
         
         self.hp = max(0, self.hp - amount)
