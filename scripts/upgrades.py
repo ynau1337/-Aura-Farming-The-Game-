@@ -39,6 +39,7 @@ class Upgrade:
         description,
         icon=None,
         sound=None,
+        hover_sound=None,
         music=None,
         stat_changes=None,
         effect_fn=None,
@@ -52,6 +53,7 @@ class Upgrade:
         self.description = description
         self.icon = icon
         self.sound = sound
+        self.hover_sound = hover_sound
         self.music = music
         self.stat_changes = stat_changes or {}
         self.effect_fn = effect_fn
@@ -76,29 +78,29 @@ class Upgrade:
     def apply(self, player, context=None):
         self._apply_stats(player)
         if callable(self.effect_fn):
-            self.effect_fn(player, context)
+            self.effect_fn(player, context) 
 
 def build_default_upgrades():
     return [
-        Upgrade(
-            upgrade_id="test_common_dmg",
-            name="Тест: Урон",
-            rarity="common",
-            stat_text="+1 урон",
-            description="Тестовое обычное улучшение на урон.",
-#            icon="upg_dmg.png",
-            stat_changes={"damage": 1},
-        ),
-        Upgrade(
-            upgrade_id="test_rare_speed",
-            name="Тест: Скорость",
-            rarity="rare",
-            stat_text="+0.6 скорость | Музыка",
-            description="Тестовое редкое улучшение: качает скорость и меняет музыку.",
-#            icon="upg_speed.png",
-            music="menu_bg2.ogg",
-            stat_changes={"speed": 0.6},
-        ),
+#         Upgrade(
+#             upgrade_id="test_common_dmg",
+#             name="Тест: Урон",
+#             rarity="common",
+#             stat_text="+1 урон",
+#             description="Тестовое обычное улучшение на урон.",
+# #            icon="upg_dmg.png",
+#             stat_changes={"damage": 1},
+#         ),
+#         Upgrade(
+#             upgrade_id="test_rare_speed",
+#             name="Тест: Скорость",
+#             rarity="rare",
+#             stat_text="+0.6 скорость | Музыка",
+#             description="Тестовое редкое улучшение: качает скорость и меняет музыку.",
+# #            icon="upg_speed.png",
+#             music="menu_bg2.ogg",
+#             stat_changes={"speed": 0.6},
+#         ),
         Upgrade(
             upgrade_id="test_epic_overclock",
             name="Тест: Переразгон",
@@ -114,29 +116,155 @@ def build_default_upgrades():
             rarity="ultrarare",
             stat_text="Полная неуязвимость",
             description="Тестовое ультралегендарное улучшение неубиваемости.",
+            hover_sound="menu_bg2.ogg"
 #            icon="",
         ),
     ]
 
 class UpgradeManager:
     HEAL_ON_PICK = 3
+    HOVER_CHANNEL_ID = 7
+    PICK_CHANNEL_ID = 6
 
-    def __init__(self, upgrades=None, sfx_volume=1.0):
+    def __init__(self, upgrades=None, sfx_volume=1.0, pick_sound_file="pick_sound.mpeg"):
         self.all_upgrades = list(upgrades) if upgrades is not None else build_default_upgrades()
         self.picked_ids = set()
         self.sfx_volume = sfx_volume
+        self.pick_sound_file = pick_sound_file
         self._icon_cache = {}
         self._sound_cache = {}
+        self._pick_sound = None
+        self._active_hover_id = None
+        self._hover_channel = None
+        self._pick_channel = None
+        self._duck_until_ms = 0
+        self._ensure_audio_ready()
+        self._load_pick_sound()
+        
+    def _play_sfx_with_duck(self, snd):
+        if snd is None or not self._ensure_audio_ready():
+            return
+        snd.play()
+        duration_ms = max(250, int(snd.get_length() * 1000))
+        self._duck_until_ms = max(self._duck_until_ms, pygame.time.get_ticks() + duration_ms)
+
+    def _ensure_audio_ready(self):
+        if not pygame.mixer.get_init():
+            return False
+        if pygame.mixer.get_num_channels() <= self.HOVER_CHANNEL_ID:
+            pygame.mixer.set_num_channels(max(16, self.HOVER_CHANNEL_ID + 1, self.PICK_CHANNEL_ID + 1))
+        if self._hover_channel is None:
+            self._hover_channel = pygame.mixer.Channel(self.HOVER_CHANNEL_ID)
+        if self._pick_channel is None:
+            self._pick_channel = pygame.mixer.Channel(self.PICK_CHANNEL_ID)
+        return True
+    
+    def _find_sound_path(self, filename):
+        if not filename:
+            return None
+        candidate_paths = [
+            os.path.join("assets", "sound", "upgrades", filename),
+            os.path.join("assets", "sound", "ui", filename),
+            os.path.join("assets", "sound", filename),
+            filename,
+        ]
+        for path in candidate_paths:
+            if os.path.exists(path):
+                return path
+        return None
+    
+    def _load_sound_cached(self, filename, base_volume=0.65):
+        if not filename or not self._ensure_audio_ready():
+            return None
+        if filename not in self._sound_cache:
+            snd = None
+            path = self._find_sound_path(filename)
+            if path:
+                try:
+                    snd = pygame.mixer.Sound(path)
+                    snd.set_volume(base_volume * self.sfx_volume)
+                except pygame.error:
+                    snd = None
+            self._sound_cache[filename] = snd
+        return self._sound_cache.get(filename)
+    
+    def _load_pick_sound(self):
+        if not self.pick_sound_file or not self._ensure_audio_ready():
+            return
+        path = self._find_sound_path(self.pick_sound_file)
+        if path:
+            try:
+                self._pick_sound = pygame.mixer.Sound(path)
+                self._pick_sound.set_volume(0.7 * self.sfx_volume)
+            except pygame.error:
+                self._pick_sound = None
 
     def reset_run(self):
+        self.stop_hover_sound()
+        self._duck_until_ms = 0
         self.picked_ids.clear()
         self._sound_cache.clear()
+        self._load_pick_sound()
 
     def set_sfx_volume(self, sfx_volume):
         self.sfx_volume = max(0.0, min(1.0, float(sfx_volume)))
         for snd in self._sound_cache.values():
             if snd:
                 snd.set_volume(0.65 * self.sfx_volume)
+        if self._pick_sound:
+            self._pick_sound.set_volume(0.7 * self.sfx_volume)
+        if self._hover_channel and self._hover_channel.get_sound():
+            self._hover_channel.set_volume(0.65 * self.sfx_volume)
+
+    def is_ducking_music(self):
+        if not pygame.mixer.get_init():
+            return False
+        return (
+            self._active_hover_id is not None
+            and self._hover_channel is not None
+            and self._hover_channel.get_busy()
+        )
+            
+    def stop_hover_sound(self):
+        self._active_hover_id = None
+        if self._hover_channel is not None:
+            try:
+                self._hover_channel.stop()
+            except pygame.error:
+                pass
+            
+    def update_hover_sound(self, hovered_upgrade, loop=True):
+        if not self._ensure_audio_ready():
+            return
+
+        hover_id = hovered_upgrade.id if hovered_upgrade is not None else None
+        if hover_id == self._active_hover_id:
+            return
+
+        self._active_hover_id = hover_id
+        self._hover_channel.stop()
+
+        if hovered_upgrade is None or not getattr(hovered_upgrade, "hover_sound", None):
+            return
+
+        snd = self._load_sound_cached(hovered_upgrade.hover_sound, base_volume=0.65)
+        if snd is not None:
+            snd.set_volume(0.65 * self.sfx_volume)
+            self._hover_channel.play(snd, loops=-1 if loop else 0)
+            
+    def _play_sfx_with_duck(self, snd):
+        if snd is None or not self._ensure_audio_ready():
+            return
+        snd.play()
+
+    def play_pick_sound(self, upgrade=None):
+        if not self._ensure_audio_ready():
+            return
+        if self._pick_sound is None and self.pick_sound_file:
+            self._load_pick_sound()
+        if self._pick_sound is not None:
+            self._pick_sound.set_volume(0.7 * self.sfx_volume)
+            self._play_sfx_with_duck(self._pick_sound)
 
     def _get_available_upgrades(self):
         available = [upg for upg in self.all_upgrades if upg.id not in self.picked_ids]
@@ -198,28 +326,12 @@ class UpgradeManager:
         return surf
 
     def _play_upgrade_sound(self, upgrade):
-        if not upgrade.sound or not pygame.mixer.get_init():
+        if not upgrade.sound or not self._ensure_audio_ready():
             return
-        if upgrade.sound not in self._sound_cache:
-            snd = None
-            candidate_paths = [
-                os.path.join("assets", "sound", "upgrades", upgrade.sound),
-                os.path.join("assets", "sound", "ui", upgrade.sound),
-                os.path.join("assets", "sound", upgrade.sound),
-            ]
-            for path in candidate_paths:
-                if os.path.exists(path):
-                    try:
-                        snd = pygame.mixer.Sound(path)
-                        snd.set_volume(0.65 * self.sfx_volume)
-                        break
-                    except pygame.error:
-                        pass
-            self._sound_cache[upgrade.sound] = snd
-
-        snd = self._sound_cache.get(upgrade.sound)
+        snd = self._load_sound_cached(upgrade.sound, base_volume=0.65)
         if snd:
-            snd.play()
+            snd.set_volume(0.65 * self.sfx_volume)
+            self._play_sfx_with_duck(snd)
 
     def _play_upgrade_music(self, upgrade):
         if not upgrade.music or not pygame.mixer.get_init():
@@ -243,6 +355,7 @@ class UpgradeManager:
         if upgrade is None or player is None:
             return
 
+        self.stop_hover_sound()
         upgrade.apply(player, context)
 
         if hasattr(player, "heal"):
@@ -251,5 +364,13 @@ class UpgradeManager:
             player.hp = min(player.max_hp, player.hp + self.HEAL_ON_PICK)
 
         self.picked_ids.add(upgrade.id)
-        self._play_upgrade_sound(upgrade)
+        
+        if upgrade.sound:
+            self._play_upgrade_sound(upgrade)
+        else:
+            self.play_pick_sound(upgrade)
+
         self._play_upgrade_music(upgrade)
+        
+    
+    
