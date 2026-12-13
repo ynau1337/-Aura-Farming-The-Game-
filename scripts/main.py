@@ -18,10 +18,6 @@ def on_pause_settings():
     # TODO: открыть экран настроек из паузы
     print("Пауза: нажата кнопка Настройки")
 
-def on_pause_main_menu():
-    # TODO: переключить состояние на главное меню и сбросить раунд
-    print("Пауза: нажата кнопка В меню")
-
 def play_game_over_video(screen, video_path):
     if not os.path.exists(video_path):
         print(f"Видео не найдено по пути: {video_path}")
@@ -99,21 +95,32 @@ def main():
     ]
     random.shuffle(playlist)
     current_track_index = 0
+    music_volume = 0.3
 
     def play_next_track():
         nonlocal current_track_index
         if not playlist:
             return
-        if current_track_index >= len(playlist):
-            random.shuffle(playlist)
-            current_track_index = 0
+        for _ in range(len(playlist)):
+            if current_track_index >= len(playlist):
+                random.shuffle(playlist)
+                current_track_index = 0
         
-        track_path = playlist[current_track_index]
-        if os.path.exists(track_path):
-            pygame.mixer.music.load(track_path)
-            pygame.mixer.music.set_volume(0.4)
-            pygame.mixer.music.play()
+            track_path = playlist[current_track_index]
             current_track_index += 1
+            
+            if os.path.exists(track_path):
+                try:
+                    pygame.mixer.music.load(track_path)
+                    pygame.mixer.music.set_volume(music_volume)
+                    pygame.mixer.music.play()
+                    return
+                except pygame.error:
+                    pass
+                
+    def ensure_music_playing():
+        if not pygame.mixer.music.get_busy():
+            play_next_track
 
     play_next_track()
     pygame.mixer.music.set_endevent(pygame.USEREVENT)
@@ -132,6 +139,32 @@ def main():
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
     ui = UI(SCREEN_WIDTH, SCREEN_HEIGHT)
     wave_manager = WaveManager()
+    
+    def reset_run_state():
+        nonlocal player, wave_manager
+        all_sprites.empty()
+        bullets_group.empty()
+        enemies_group.empty()
+        particles_group.empty()
+        
+        player = Player(1250, 1250)
+        all_sprites.add(player)
+        wave_manager = WaveManager()
+    
+    def start_new_run():
+        nonlocal game_state, paused
+        reset_run_state()
+        ensure_music_playing()
+        paused = False
+        game_state = "playing"
+        pygame.mouse.set_visible(False)
+
+    def return_to_main_menu():
+        nonlocal game_state, paused
+        paused = False
+        game_state = "menu"
+        reset_run_state()
+        pygame.mouse.set_visible(True)
     
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
@@ -152,15 +185,11 @@ def main():
 
             if game_state == "menu":
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
-                    game_state = "playing"
-                    paused = False
-                    pygame.mouse.set_visible(False)
+                    start_new_run()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pos = event.pos
                     if menu_buttons.get("play") and menu_buttons["play"].collidepoint(pos):
-                        game_state = "playing"
-                        paused = False
-                        pygame.mouse.set_visible(False)
+                        start_new_run()
                     elif menu_buttons.get("settings") and menu_buttons["settings"].collidepoint(pos):
                         on_menu_settings()
                     elif menu_buttons.get("quit") and menu_buttons["quit"].collidepoint(pos):
@@ -181,7 +210,7 @@ def main():
                     elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
                         on_pause_settings()
                     elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
-                        on_pause_main_menu()
+                        return_to_main_menu()
                         
         if game_state == "menu":
             pygame.mouse.set_visible(True)
