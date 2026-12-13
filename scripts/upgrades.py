@@ -23,7 +23,7 @@ RARITY_META = {
     },
     "ultrarare": {
         "label": "Ультралегендарное",
-        "weight": 1.0   ,
+        "weight": 1.0,
         "color": (255, 45, 110),
         "border": (255, 110, 155),
     },
@@ -82,42 +82,108 @@ class Upgrade:
 
 def build_default_upgrades():
     return [
-#         Upgrade(
-#             upgrade_id="test_common_dmg",
-#             name="Тест: Урон",
-#             rarity="common",
-#             stat_text="+1 урон",
-#             description="Тестовое обычное улучшение на урон.",
-# #            icon="upg_dmg.png",
-#             stat_changes={"damage": 1},
-#         ),
-#         Upgrade(
-#             upgrade_id="test_rare_speed",
-#             name="Тест: Скорость",
-#             rarity="rare",
-#             stat_text="+0.6 скорость | Музыка",
-#             description="Тестовое редкое улучшение: качает скорость и меняет музыку.",
-# #            icon="upg_speed.png",
-#             music="menu_bg2.ogg",
-#             stat_changes={"speed": 0.6},
-#         ),
+    # Обычные:
+        # 1
         Upgrade(
-            upgrade_id="test_epic_overclock",
-            name="Тест: Переразгон",
-            rarity="epic",
-            stat_text="+3 урон, +1 скорострельность",
-            description="Тестовое эпическое улучшение с мощным бустом.",
-#            icon="upg_epic.png",
-            stat_changes={"damage": 3, "fire_rate": 1},
+            upgrade_id="common_verity",
+            name="Верити",
+            rarity="common",
+            stat_text="+0.3 скорость | меняет музыку",
+            description="«Привет, я твой помощник!» — сказал жёлтый шарик перед тем, как всё пошло по кривой дорожке.",
+            hover_sound="common_verity.m4a",
+            music="common_verity_music.ogg",
+            icon="common_verity.jpeg",
+            stat_changes={"speed": 0.3},  
         ),
+    
+    # Редкие:
+        # 1
         Upgrade(
-            upgrade_id="test_ultra_immortal",
-            name="Тест: Неубиваемый",
+            upgrade_id="rare_shemelis",
+            name="Шемелис",
+            rarity="rare",
+            stat_text="+0.5 урон | +1 скорострельность | +0.5 скорость | +3 хп",
+            description="Легендарная шмотка из 2К ммр: все про неё слышали, никто не видел рецепт, но после покупки игра заканчивается.",
+            hover_sound="rare_shemelis.mp3",
+            icon="rare_shemelis.jpeg",
+            stat_changes={"damage": 0.5, "fire_rate": -1, "max_hp": 3, "speed": 0.5},    
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="rare_dynasty",
+            name="ДИНАСТИЯ",
+            rarity="rare",
+            stat_text="+1 урон | +1.5 скорость | но -5 хп | меняет музыку",
+            description="Единственная династия, где по наследству передаётся только пердящий бас, нулевой вокал и желание выключить это дерьмо на пятой секунде.",
+            hover_sound="rare_dynasty.m4a",
+            music="rare_dynasty_music.ogg",
+            icon="rare_dynasty.jpeg",
+            stat_changes={"damage": 1, "max_hp": -5, "speed": 1.5},
+        ),
+
+        
+    # Эпические:
+        # 1
+        Upgrade(
+            upgrade_id="epic_sandevistan",
+            name="Сандевистан",
+            rarity="epic",
+            stat_text="Бесконечные рывки [SHIFT] | меняет музыку",
+            description="Имплант ускорения рефлексов: рывки больше не тратят заряды и доступны без ограничений. ЭТО БАЗОВЫЙ ИМПЛАНТ!",
+            hover_sound="epic_sandevistan.m4a", 
+            music="epic_sandevistan_music.ogg",
+            icon="epic_sandevistan.jpg",
+            effect_fn=lambda player, ctx: setattr(player, "infinite_dashes", True),
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="epic_upside_down",
+            name="Портал в Изнанку",
+            rarity="epic",
+            stat_text="Пробитие 5 врагов одной пулей | меняет музыку",
+            description="Разлом Изнанки пронзает реальность: пули летят сквозь врагов, не останавливаясь на первом.",
+            hover_sound="epic_upside_down.m4a",
+            music="epic_upside_down_music.ogg",
+            icon="epic_upside_down.jpg",
+            stat_changes={"bullet_pierce": 5},
+        ),
+        # 3
+        Upgrade(
+            upgrade_id="mrbeast",
+            name="Мистер Бист обновил калаш",
+            rarity="epic",
+            stat_text="+1 пуля за выстрел | меняет музыку",
+            description="Мистер Бист выкупил оружейный завод, обновил ствольную коробку и бесплатно добавил вторую пулю к каждому выстрелу!",
+            hover_sound="epic_mrbeast.m4a",
+            music="epic_mrbeast_music.mp3",
+            icon="epic_mrbeast.jpg",
+            stat_changes={"multishot": 1},
+        ),
+        # 4
+        Upgrade(
+            upgrade_id="jarvis",
+            name="Джарвис, наведись",
+            rarity="epic",
+            stat_text="Автозахват ближайших врагов | меняет музыку",
+            description="Автоматический захват ближайших угроз в радиусе поражения.",
+            hover_sound="epic_jarvis.m4a",
+            music="epic_jarvis_music.ogg",
+            icon="epic_jarvis.jpg",
+            effect_fn=lambda player, ctx: setattr(player, "auto_aim", True),
+        ),
+        
+        
+    # Ультралегендарные:
+        # 1
+        Upgrade(
+            upgrade_id="ultrarare_nmk",
+            name="НМК",
             rarity="ultrarare",
-            stat_text="Полная неуязвимость",
-            description="Тестовое ультралегендарное улучшение неубиваемости.",
-            hover_sound="menu_bg2.ogg"
-#            icon="",
+            stat_text="+100 урона | +5 скорострельность | +2 скорость | +10000 хп",
+            description="Божественный напиток, созданный священными жителями Нытвенской земли, дающий силы недоступные обычному народу.",
+            hover_sound="ultrarare_nmk.m4a",
+            icon="ultrarare_nmk.jpeg",
+            stat_changes={"damage": 100, "fire_rate": -5, "max_hp": 10000, "speed": 2},
         ),
     ]
 
@@ -346,7 +412,7 @@ class UpgradeManager:
             if os.path.exists(path):
                 try:
                     pygame.mixer.music.load(path)
-                    pygame.mixer.music.play(-1)
+                    pygame.mixer.music.play()
                 except pygame.error:
                     pass
                 break

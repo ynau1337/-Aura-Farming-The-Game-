@@ -27,6 +27,10 @@ class Player(pygame.sprite.Sprite):
         self.speed = 4.0
         self.damage = 0.5
         self.fire_rate = 15
+        self.bullet_pierce = 0
+        self.multishot = 1
+        self.auto_aim = False
+        self.auto_aim_range = 650
         
         self.is_moving = False
         self.anim_index = 0
@@ -53,6 +57,7 @@ class Player(pygame.sprite.Sprite):
         self.max_dashes_per_wave = 2
         self.dashes_left = self.max_dashes_per_wave
         self.prev_shift_pressed = False
+        self.infinite_dashes = False
         
         self.dash_afterimages = []
         
@@ -127,7 +132,7 @@ class Player(pygame.sprite.Sprite):
             fallback.fill((80, 80, 80))
             self.weapon_frames = [fallback]
             
-    def update(self, bullets_group):
+    def update(self, bullets_group, enemies_group=None):
         keys = pygame.key.get_pressed()
         dx = 0
         dy = 0
@@ -165,8 +170,10 @@ class Player(pygame.sprite.Sprite):
         shift_just_pressed = shift_pressed and not self.prev_shift_pressed
         self.prev_shift_pressed = shift_pressed
 
-        if shift_just_pressed and self.dashes_left > 0 and self.dash_timer == 0:
-            self.dashes_left -= 1
+        can_dash = getattr(self, "infinite_dashes", False) or self.dashes_left > 0
+        if shift_just_pressed and can_dash and self.dash_timer == 0:
+            if not getattr(self, "infinite_dashes", False):
+                self.dashes_left -= 1
             self.dash_timer = self.dash_duration
             if dx != 0.0 or dy != 0.0:
                 self.dash_dx = dx
@@ -221,22 +228,34 @@ class Player(pygame.sprite.Sprite):
             
         mouse_pressed = pygame.mouse.get_pressed()
         if mouse_pressed[0] and self.shoot_cooldown == 0:
-            self.shoot(bullets_group)
+            self.shoot(bullets_group, enemies_group)
             self.shoot_cooldown = max(2, int(self.fire_rate))
             
         self.animate_weapon()
         
     def shoot(self, bullets_group):
         muzzle_distance = 90
-        spawn_x = self.rect.centerx + math.cos(self.weapon_angle) * muzzle_distance
-        spawn_y = self.rect.centery + math.sin(self.weapon_angle) * muzzle_distance
+        count = max(1, int(getattr(self, "multishot", 1)))
+        spread = 0.08
 
-        bullet = Bullet(spawn_x, spawn_y, self.weapon_angle, damage=self.damage)
-        bullets_group.add(bullet)
-        
+        for i in range(count):
+            offset_angle = (i - (count - 1) / 2) * spread
+            angle = self.weapon_angle + offset_angle
+            spawn_x = self.rect.centerx + math.cos(angle) * muzzle_distance
+            spawn_y = self.rect.centery + math.sin(angle) * muzzle_distance
+
+            bullet = Bullet(
+                spawn_x,
+                spawn_y,
+                angle,
+                damage=self.damage,
+                pierce=getattr(self, "bullet_pierce", 0),
+            )
+            bullets_group.add(bullet)
+
         if self.shoot_sound:
             self.shoot_sound.play()
-        
+
         self.is_shooting_anim = True
         self.weapon_anim_index = 0
         self.weapon_anim_timer = pygame.time.get_ticks()
@@ -323,3 +342,60 @@ class Player(pygame.sprite.Sprite):
         if amount <= 0:
             return
         self.hp = min(self.max_hp, self.hp + amount)
+        
+    def _find_nearest_enemy(self, enemies_group):
+        if not enemies_group:
+            return None
+        nearest = None
+        min_dist_sq = self.auto_aim_range ** 2
+        px, py = self.rect.centerx, self.rect.centery
+
+        for enemy in enemies_group:
+            if getattr(enemy, "is_dead", False):
+                continue
+            dx = enemy.rect.centerx - px
+            dy = enemy.rect.centery - py
+            dist_sq = dx * dx + dy * dy
+            if dist_sq <= min_dist_sq:
+                min_dist_sq = dist_sq
+                nearest = enemy
+        return nearest
+
+    def shoot(self, bullets_group, enemies_group=None):
+        aim_angle = self.weapon_angle
+        if getattr(self, "auto_aim", False):
+            target = self._find_nearest_enemy(enemies_group)
+            if target is not None:
+                aim_angle = math.atan2(
+                    target.rect.centery - self.rect.centery,
+                    target.rect.centerx - self.rect.centerx,
+                )
+                self.weapon_angle = aim_angle
+                self.facing_left = math.cos(aim_angle) < 0
+
+        muzzle_distance = 90
+        count = max(1, int(getattr(self, "multishot", 1)))
+        spread = 0.08
+
+        for i in range(count):
+            offset_angle = (i - (count - 1) / 2) * spread
+            angle = aim_angle + offset_angle
+            spawn_x = self.rect.centerx + math.cos(angle) * muzzle_distance
+            spawn_y = self.rect.centery + math.sin(angle) * muzzle_distance
+
+            bullet = Bullet(
+                spawn_x,
+                spawn_y,
+                angle,
+                damage=self.damage,
+                pierce=getattr(self, "bullet_pierce", 0),
+            )
+            bullets_group.add(bullet)
+
+        if self.shoot_sound:
+            self.shoot_sound.play()
+
+        self.is_shooting_anim = True
+        self.weapon_anim_index = 0
+        self.weapon_anim_timer = pygame.time.get_ticks()
+        self.shake_timer = 2
