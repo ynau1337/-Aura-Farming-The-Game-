@@ -270,3 +270,49 @@ class UI:
             surface.blit(txt, txt.get_rect(center=rect.center))
 
         return rects
+    
+    def draw_main_menu(self, surface):
+        surface.fill((18, 18, 24))
+        
+        grid_step = 80
+        for x in range(0, self.width, grid_step):
+            pygame.draw.line(surface, (28, 34, 32), (x, 0), (x, self.height))
+        for y in range(0, self.height, grid_step):
+            pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
+            
+        title_surf = self.font_bold.render("AURO FARMING: THE GAME", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 140))
+        surface.blit(title_surf, title_rect)
+
+        subtitle_surf = self.font.render("ARENA SURVIVAL", True, (150, 155, 170))
+        subtitle_rect = subtitle_surf.get_rect(center=(self.width // 2, title_rect.bottom + 24))
+        surface.blit(subtitle_surf, subtitle_rect)
+        
+        mouse_pos = pygame.mouse.get_pos()
+        btn_w, btn_h = 340, 54
+        btn_x = self.width // 2 - btn_w // 2
+        start_y = subtitle_rect.bottom + 42
+        gap = 16
+
+        buttons = [
+            ("play", "Играть"),
+            ("settings", "Настройки"),
+            ("quit", "Выход"),
+        ]
+        
+        rects = {}
+        for idx, (key, label) in enumerate(buttons):
+            rect = pygame.Rect(btn_x, start_y + idx * (btn_h + gap), btn_w, btn_h)
+            rects[key] = rect
+            hovered = rect.collidepoint(mouse_pos)
+
+            bg_color = (82, 72, 36) if (key == "play" and hovered) else ((75, 75, 95) if hovered else (42, 42, 54))
+            border_color = (255, 215, 0) if hovered else (115, 115, 135)
+
+            pygame.draw.rect(surface, bg_color, rect, border_radius=8)
+            pygame.draw.rect(surface, border_color, rect, width=2, border_radius=8)
+
+            txt_surf = self.font.render(label, True, (245, 245, 245))
+            surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+
+        return rects
