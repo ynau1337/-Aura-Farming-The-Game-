@@ -66,18 +66,23 @@ def main():
     FPS = 60
     
     playlist = [
-        os.path.join("assets", "sound", "bg", "track1.mp3"),
-        os.path.join("assets", "sound", "bg", "track2.mp3"),
-        os.path.join("assets", "sound", "bg", "track3.mp3"),
-        os.path.join("assets", "sound", "bg", "track4.mp3"),
-        os.path.join("assets", "sound", "bg", "track5.mp3"),
-        os.path.join("assets", "sound", "bg", "track6.mp3"),
-        os.path.join("assets", "sound", "bg", "track7.mp3"),
-        os.path.join("assets", "sound", "bg", "track8.mp3"),
-        os.path.join("assets", "sound", "bg", "track9.mp3"),
-        os.path.join("assets", "sound", "bg", "track10.mp3"),
-        os.path.join("assets", "sound", "bg", "track11.mp3"),
-        os.path.join("assets", "sound", "bg", "track12.mp3"),
+        os.path.join("assets", "sound", "bg", "track1.ogg"),
+        os.path.join("assets", "sound", "bg", "track2.ogg"),
+        os.path.join("assets", "sound", "bg", "track3.ogg"),
+        os.path.join("assets", "sound", "bg", "track4.ogg"),
+        os.path.join("assets", "sound", "bg", "track5.ogg"),
+        os.path.join("assets", "sound", "bg", "track6.ogg"),
+        os.path.join("assets", "sound", "bg", "track7.ogg"),
+        os.path.join("assets", "sound", "bg", "track8.ogg"),
+        os.path.join("assets", "sound", "bg", "track9.ogg"),
+        os.path.join("assets", "sound", "bg", "track10.ogg"),
+        os.path.join("assets", "sound", "bg", "track11.ogg"),
+        os.path.join("assets", "sound", "bg", "track12.ogg"),
+        os.path.join("assets", "sound", "bg", "track13.ogg"),
+        os.path.join("assets", "sound", "bg", "track14.ogg"),
+        os.path.join("assets", "sound", "bg", "track15.ogg"),
+        os.path.join("assets", "sound", "bg", "track16.ogg"),
+        os.path.join("assets", "sound", "bg", "track17.ogg"),
     ]
     random.shuffle(playlist)
     current_track_index = 0
@@ -93,7 +98,7 @@ def main():
         track_path = playlist[current_track_index]
         if os.path.exists(track_path):
             pygame.mixer.music.load(track_path)
-            pygame.mixer.music.set_volume(0.5)
+            pygame.mixer.music.set_volume(0.4)
             pygame.mixer.music.play()
             current_track_index += 1
 
