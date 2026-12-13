@@ -195,12 +195,24 @@ def main():
         pygame.mouse.set_visible(True)
     
     def get_target_music_volume():
-        if game_state == "playing" and paused:
+        if game_state == "playing" and (paused or upgrade_manager.is_ducking_music()):
             return music_volume * 0.25
         return music_volume
     
-    def apply_music_volume():
-        pygame.mixer.music.set_volume(get_target_music_volume())
+    current_music_volume = music_volume
+    
+    def apply_music_volume(dt=None):
+        nonlocal current_music_volume
+        target = get_target_music_volume()
+        if dt is None:
+            current_music_volume = target
+        else:
+            speed = 8.0 * dt
+            if current_music_volume < target:   
+                current_music_volume = min(target, current_music_volume + speed)
+            elif current_music_volume > target:
+                current_music_volume = max(target, current_music_volume - speed)
+        pygame.mixer.music.set_volume(current_music_volume)
         
     def play_menu_music(track_index=None, force_restart=False):
         nonlocal selected_menu_track
@@ -290,7 +302,10 @@ def main():
     ui.resize(*screen.get_size())
     wave_manager = WaveManager()
     
-    upgrade_manager = UpgradeManager(sfx_volume=getattr(ui, "sfx_volume", 1.0))
+    upgrade_manager = UpgradeManager(
+        sfx_volume=sfx_volume,
+        pick_sound_file="pick_sound.mpeg",
+    )
     choosing_upgrade = False
     upgrade_choices = []
     upgrade_card_rects = []
@@ -346,7 +361,7 @@ def main():
         save_settings()
 
     def reset_run_state():
-        nonlocal player, wave_manager
+        nonlocal player, wave_manager, choosing_upgrade, upgrade_choices, upgrade_card_rects
         all_sprites.empty()
         bullets_group.empty()
         enemies_group.empty()
@@ -355,12 +370,12 @@ def main():
         player = Player(1250, 1250)
         all_sprites.add(player)
         wave_manager = WaveManager()
-        
+
         upgrade_manager.reset_run()
         choosing_upgrade = False
         upgrade_choices = []
         upgrade_card_rects = []
-        
+
         apply_sfx_volume()
 
     def start_new_run():
@@ -602,6 +617,8 @@ def main():
             update_ui_hover(hover_targets)
             pygame.display.flip()
             continue
+        
+        apply_music_volume(dt)
                 
         if not paused and not settings_open and not choosing_upgrade:
             pygame.mouse.set_visible(False)
@@ -643,6 +660,7 @@ def main():
                     break
         
             if player.hp <= 0:
+                upgrade_manager.stop_hover_sound()
                 video_file = os.path.join("assets", "video", "game_over.mp4")
                 play_game_over_video(screen, video_file)
                 pygame.quit()
@@ -656,6 +674,8 @@ def main():
             pygame.mouse.set_visible(True)
             offset_x = player.rect.centerx - SCREEN_WIDTH // 2
             offset_y = player.rect.centery - SCREEN_HEIGHT // 2
+            if not choosing_upgrade:
+                upgrade_manager.stop_hover_sound()
         
         screen.fill((30, 30, 30))
         map_manager.draw(screen, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
