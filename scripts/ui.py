@@ -140,6 +140,58 @@ class UI:
             "fire_rate": load_icon("icon_fire.png")
         }
         
+        def load_social_icon(filename, size=(44, 44)):
+            path = os.path.join(sprites_dir, filename)
+            if os.path.exists(path):
+                try:
+                    img = pygame.image.load(path).convert_alpha()
+                    return pygame.transform.scale(img, size)
+                except pygame.error:
+                    pass
+            return pygame.Surface(size, pygame.SRCALPHA)
+
+        self.social_icons = {
+            "github": load_social_icon("icon1.png"),
+            "telegram": load_social_icon("icon2.png"),
+            "donate": load_social_icon("icon3.png"),
+        }
+        
+        ui_sound_dir = os.path.join("assets", "sound", "ui")
+
+        def load_ui_sound(filename, default_vol):
+            path = os.path.join(ui_sound_dir, filename)
+            if os.path.exists(path):
+                try:
+                    snd = pygame.mixer.Sound(path)
+                    snd.set_volume(default_vol)
+                    return snd
+                except pygame.error:
+                    pass
+            return None
+
+        self.base_ui_volumes = {
+            "hover": 0.25,
+            "click": 0.65,
+            "back": 0.65,
+            "quit": 0.7,
+        }
+        self.sounds = {
+            "hover": load_ui_sound("hover.wav", self.base_ui_volumes["hover"]),
+            "click": load_ui_sound("click.wav", self.base_ui_volumes["click"]),
+            "back": load_ui_sound("back_to_menu.wav", self.base_ui_volumes["back"]),
+            "quit": load_ui_sound("quit_game.wav", self.base_ui_volumes["quit"]),
+        }
+        
+    def set_sfx_volume(self, sfx_vol):
+            for key, snd in self.sounds.items():
+                if snd:
+                    snd.set_volume(self.base_ui_volumes[key] * sfx_vol)
+
+    def play_sound(self, key):
+            snd = self.sounds.get(key)
+            if snd:
+                snd.play()
+        
     def draw(self, surface, player):
         hp_text = f"HP: {player.hp} / {player.max_hp}"
         items = [
@@ -176,6 +228,60 @@ class UI:
             surface.blit(text_surf, (text_x, current_y))
             current_y += text_surf.get_height() + line_spacing
             
+        return pygame.Rect(start_x, start_y, max_w + padding_x * 2, total_h + padding_y * 2)
+    
+    def draw_dash_counter(self, surface, player, anchor_rect=None):
+        dashes_left = getattr(player, "dashes_left", 0)
+        max_dashes = max(1, getattr(player, "max_dashes_per_wave", 2))
+        is_dashing = getattr(player, "dash_timer", 0) > 0
+
+        title_surf = self.font.render("РЫВКИ [SHIFT]", True, (240, 240, 240))
+        count_surf = self.font.render(f"{dashes_left}/{max_dashes}", True, (255, 215, 0) if dashes_left > 0 else (150, 150, 160))
+
+        box_size = 22
+        box_gap = 8
+        pad_x = 12
+        pad_y = 10
+
+        boxes_w = max_dashes * box_size + (max_dashes - 1) * box_gap
+        top_row_w = title_surf.get_width() + 10 + count_surf.get_width()
+        inner_w = max(top_row_w, boxes_w)
+
+        top_row_h = max(title_surf.get_height(), count_surf.get_height())
+        total_w = inner_w + pad_x * 2
+        total_h = top_row_h + 10 + box_size + pad_y * 2
+
+        if anchor_rect is not None:
+            panel_x = anchor_rect.right + 14
+            panel_y = anchor_rect.top
+        else:
+            panel_x = 15
+            panel_y = 200
+
+        bg_surf = pygame.Surface((total_w, total_h), pygame.SRCALPHA)
+        bg_surf.fill((20, 20, 20, 160))
+        surface.blit(bg_surf, (panel_x, panel_y))
+
+        title_y = panel_y + pad_y + (top_row_h - title_surf.get_height()) // 2
+        count_y = panel_y + pad_y + (top_row_h - count_surf.get_height()) // 2
+        surface.blit(title_surf, (panel_x + pad_x, title_y))
+        surface.blit(count_surf, (panel_x + total_w - pad_x - count_surf.get_width(), count_y))
+
+        boxes_y = panel_y + pad_y + top_row_h + 10
+        boxes_x = panel_x + (total_w - boxes_w) // 2
+
+        for i in range(max_dashes):
+            cell_rect = pygame.Rect(boxes_x + i * (box_size + box_gap), boxes_y, box_size, box_size)
+            if i < dashes_left:
+                fill_col = (80, 210, 255) if is_dashing else (255, 215, 0)
+                border_col = (200, 245, 255) if is_dashing else (255, 240, 150)
+            else:
+                fill_col = (45, 45, 55)
+                border_col = (100, 100, 118)
+
+            pygame.draw.rect(surface, fill_col, cell_rect, border_radius=5)
+            pygame.draw.rect(surface, border_col, cell_rect, width=2, border_radius=5)
+            
     def draw_wave_info(self, surface, wave_manager):
         wave_surf = self.font_bold.render(f"Волна {wave_manager.current_wave} / {wave_manager.max_waves}", True, (255, 255, 255))
         wave_rect = wave_surf.get_rect(midtop=(self.width // 2, 15))
@@ -203,7 +309,7 @@ class UI:
         overlay.fill((0, 0, 0, 165))
         surface.blit(overlay, (0, 0))
         
-        panel_w, panel_h = 480, 300
+        panel_w, panel_h = 480, 335
         panel_rect = pygame.Rect(
             (self.width - panel_w) // 2,
             (self.height - panel_h) // 2,
@@ -268,10 +374,14 @@ class UI:
             )
             txt = self.font.render(label, True, (245, 245, 245))
             surface.blit(txt, txt.get_rect(center=rect.center))
+            
+        hint_surf = self.font.render("[R] — Случайный трек", True, (175, 180, 195))
+        hint_rect = hint_surf.get_rect(midtop=(panel_rect.centerx, bottom_y + btn_h + 14))
+        surface.blit(hint_surf, hint_rect)  
 
         return rects
     
-    def draw_main_menu(self, surface):
+    def draw_main_menu(self, surface, selected_menu_track=0):
         surface.fill((18, 18, 24))
         
         grid_step = 80
@@ -280,18 +390,62 @@ class UI:
         for y in range(0, self.height, grid_step):
             pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
             
-        title_surf = self.font_bold.render("AURO FARMING: THE GAME", True, (255, 215, 0))
-        title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 140))
+        title_surf = self.font_bold.render("AURA FARMING: THE GAME", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 175))
         surface.blit(title_surf, title_rect)
 
         subtitle_surf = self.font.render("ARENA SURVIVAL", True, (150, 155, 170))
-        subtitle_rect = subtitle_surf.get_rect(center=(self.width // 2, title_rect.bottom + 24))
+        subtitle_rect = subtitle_surf.get_rect(center=(self.width // 2, title_rect.bottom + 20))
         surface.blit(subtitle_surf, subtitle_rect)
         
         mouse_pos = pygame.mouse.get_pos()
+        rects = {}
+        
+        track_label_surf = self.font.render("МУЗЫКА МЕНЮ:", True, (185, 190, 205))
+        track_label_rect = track_label_surf.get_rect(center=(self.width // 2, subtitle_rect.bottom + 28))
+        surface.blit(track_label_surf, track_label_rect)
+        
+        menu_tracks = [
+            (0, "1 - Deadlock"),
+            (1, "2 - Clair Obscur: Expedition 33"),
+            (2, "3 - Dying Light"),
+        ]
+        
+        track_btn_h = 38
+        track_gap = 12
+        track_widths = [155, 340, 185]
+        total_track_w = sum(track_widths) + track_gap * (len(menu_tracks) - 1)
+        cur_x = self.width // 2 - total_track_w // 2
+        track_y = track_label_rect.bottom + 10
+
+        for idx, (track_idx, label) in enumerate(menu_tracks):
+            w = track_widths[idx]
+            rect = pygame.Rect(cur_x, track_y, w, track_btn_h)
+            cur_x += w + track_gap
+
+            key = f"menu_track_{track_idx}"
+            rects[key] = rect
+            hovered = rect.collidepoint(mouse_pos)
+            is_selected = (selected_menu_track == track_idx)
+
+            if is_selected:
+                bg_color = (92, 76, 28) if hovered else (72, 60, 22)
+                border_color = (255, 225, 60)
+                txt_color = (255, 235, 120)
+            else:
+                bg_color = (68, 68, 86) if hovered else (38, 38, 48)
+                border_color = (220, 190, 50) if hovered else (105, 105, 125)
+                txt_color = (235, 235, 240)
+
+            pygame.draw.rect(surface, bg_color, rect, border_radius=7)
+            pygame.draw.rect(surface, border_color, rect, width=2, border_radius=7)
+
+            txt_surf = self.font.render(label, True, txt_color)
+            surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+        
         btn_w, btn_h = 340, 54
         btn_x = self.width // 2 - btn_w // 2
-        start_y = subtitle_rect.bottom + 42
+        start_y = track_y + track_btn_h + 26
         gap = 16
 
         buttons = [
@@ -300,7 +454,6 @@ class UI:
             ("quit", "Выход"),
         ]
         
-        rects = {}
         for idx, (key, label) in enumerate(buttons):
             rect = pygame.Rect(btn_x, start_y + idx * (btn_h + gap), btn_w, btn_h)
             rects[key] = rect
@@ -314,6 +467,76 @@ class UI:
 
             txt_surf = self.font.render(label, True, (245, 245, 245))
             surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+
+        social_items = [
+            ("social_github", self.social_icons.get("github")),
+            ("social_telegram", self.social_icons.get("telegram")),
+            ("social_donate", self.social_icons.get("donate")),
+        ]
+        social_btn_size = 56
+        social_gap = 12
+        margin_right = 24
+        margin_bottom = 24
+
+        total_social_w = len(social_items) * social_btn_size + (len(social_items) - 1) * social_gap
+        start_sx = self.width - margin_right - total_social_w
+        sy = self.height - margin_bottom - social_btn_size
+
+        for idx, (key, icon_surf) in enumerate(social_items):
+            s_rect = pygame.Rect(
+                start_sx + idx * (social_btn_size + social_gap),
+                sy,
+                social_btn_size,
+                social_btn_size,
+            )
+            rects[key] = s_rect
+            s_hover = s_rect.collidepoint(mouse_pos)
+
+            pygame.draw.rect(
+                surface,
+                (72, 72, 92) if s_hover else (38, 38, 48),
+                s_rect,
+                border_radius=8,
+            )
+            pygame.draw.rect(
+                surface,
+                (255, 215, 0) if s_hover else (110, 110, 130),
+                s_rect,
+                width=2,
+                border_radius=8,
+            )
+
+            if icon_surf:
+                icon_rect = icon_surf.get_rect(center=s_rect.center)
+                if s_hover:
+                    icon_rect.y -= 2
+                surface.blit(icon_surf, icon_rect)
+                
+        authors_title_surf = self.font.render("АВТОРЫ:", True, (255, 215, 0))
+        author1_surf = self.font.render("Егор Топычканов", True, (220, 224, 235))
+        author2_surf = self.font.render("Валентин Катаев", True, (220, 224, 235))
+
+        authors_lines = [authors_title_surf, author1_surf, author2_surf]
+        authors_pad_x = 14
+        authors_pad_y = 10
+        authors_gap_y = 4
+
+        authors_box_w = max(s.get_width() for s in authors_lines) + authors_pad_x * 2
+        authors_box_h = sum(s.get_height() for s in authors_lines) + authors_gap_y * (len(authors_lines) - 1) + authors_pad_y * 2
+
+        authors_x = 24
+        authors_y = self.height - 24 - authors_box_h
+        authors_rect = pygame.Rect(authors_x, authors_y, authors_box_w, authors_box_h)
+
+        authors_bg = pygame.Surface((authors_box_w, authors_box_h), pygame.SRCALPHA)
+        authors_bg.fill((22, 22, 30, 185))
+        surface.blit(authors_bg, authors_rect.topleft)
+        pygame.draw.rect(surface, (85, 85, 105), authors_rect, width=2, border_radius=8)
+
+        cur_ay = authors_rect.top + authors_pad_y
+        for line_surf in authors_lines:
+            surface.blit(line_surf, (authors_rect.left + authors_pad_x, cur_ay))
+            cur_ay += line_surf.get_height() + authors_gap_y
 
         return rects
     
@@ -396,3 +619,72 @@ class UI:
         surface.blit(back_txt, back_txt.get_rect(center=back_rect.center))
 
         return controls
+    
+    def draw_confirm_menu_dialog(self, surface):
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 185))
+        surface.blit(overlay, (0, 0))
+
+        panel_w, panel_h = 520, 240
+        panel_rect = pygame.Rect(
+            (self.width - panel_w) // 2,
+            (self.height - panel_h) // 2,
+            panel_w,
+            panel_h,
+        )
+        pygame.draw.rect(surface, (30, 30, 38), panel_rect, border_radius=12)
+        pygame.draw.rect(surface, (220, 80, 80), panel_rect, width=3, border_radius=12)
+        
+        title_surf = self.font_bold.render("ВЫЙТИ В ГЛАВНОЕ МЕНЮ?", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(midtop=(panel_rect.centerx, panel_rect.top + 24))
+        surface.blit(title_surf, title_rect)
+        
+        desc_surf = self.font.render("Прогресс текущего забега будет сброшен.", True, (225, 225, 235))
+        desc_rect = desc_surf.get_rect(midtop=(panel_rect.centerx, title_rect.bottom + 18))
+        surface.blit(desc_surf, desc_rect)
+        
+        mouse_pos = pygame.mouse.get_pos()
+        btn_w, btn_h = 190, 48
+        gap = 24
+        total_w = btn_w * 2 + gap
+        start_x = panel_rect.centerx - total_w // 2
+        btn_y = panel_rect.bottom - 72
+        
+        confirm_rect = pygame.Rect(start_x, btn_y, btn_w, btn_h)
+        cancel_rect = pygame.Rect(start_x + btn_w + gap, btn_y, btn_w, btn_h)
+
+        c_hover = confirm_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(
+            surface,
+            (130, 45, 45) if c_hover else (85, 35, 35),
+            confirm_rect,
+            border_radius=8,
+        )
+        pygame.draw.rect(
+            surface,
+            (255, 110, 110) if c_hover else (180, 75, 75),
+            confirm_rect,
+            width=2,
+            border_radius=8,
+        )
+        confirm_txt = self.font.render("Да, выйти", True, (255, 245, 245))
+        surface.blit(confirm_txt, confirm_txt.get_rect(center=confirm_rect.center))
+
+        x_hover = cancel_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(
+            surface,
+            (75, 75, 95) if x_hover else (48, 48, 60),
+            cancel_rect,
+            border_radius=8,
+        )
+        pygame.draw.rect(
+            surface,
+            (255, 215, 0) if x_hover else (120, 120, 140),
+            cancel_rect,
+            width=2,
+            border_radius=8,
+        )
+        cancel_txt = self.font.render("Отмена", True, (245, 245, 245))
+        surface.blit(cancel_txt, cancel_txt.get_rect(center=cancel_rect.center))
+
+        return {"confirm": confirm_rect, "cancel": cancel_rect}
