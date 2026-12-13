@@ -618,8 +618,10 @@ def main():
             prev_between_waves = wave_manager.between_waves
             wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
             if not prev_between_waves and wave_manager.between_waves and not choosing_upgrade:
-                upgrade_choices = upgrade_manager.roll_two()
-                choosing_upgrade = True
+                completed_wave = getattr(wave_manager, "current_wave", 1)
+                if completed_wave % 2 == 1:
+                    upgrade_choices = upgrade_manager.roll_two()
+                    choosing_upgrade = True
             
             enemies_group.update(player)
             particles_group.update()
