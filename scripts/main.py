@@ -105,8 +105,7 @@ def main():
         return music_volume
     
     def apply_music_volume():
-        if pygame.mixer.music.get_busy():
-            pygame.mixer.music.set_volume(get_target_music_volume())
+        pygame.mixer.music.set_volume(get_target_music_volume())
 
     def play_next_track():
         nonlocal current_track_index
@@ -123,11 +122,17 @@ def main():
             if os.path.exists(track_path):
                 try:
                     pygame.mixer.music.load(track_path)
-                    pygame.mixer.music.set_volume(get_target_music_volume())
+                    apply_music_volume()
                     pygame.mixer.music.play()
                     return
                 except pygame.error:
                     pass
+                
+    def set_paused(value):
+        nonlocal paused
+        paused = value
+        pygame.mouse.set_visible(paused)
+        apply_music_volume()
                 
     def start_gameplay_music():
         if not pygame.mixer.music.get_busy():
@@ -174,7 +179,7 @@ def main():
         if Enemy.death_sound:
             Enemy.death_sound.set_volume(base_death_vol * sfx_volume)
             
-    apply_music_volume()
+    apply_sfx_volume()
     
     def toggle_fullscreen():
         nonlocal fullscreen, screen
@@ -299,20 +304,13 @@ def main():
             elif game_state == "playing":
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
-                        paused = not paused
-                        pygame.mouse.set_visible(paused)
-                        if paused:
-                            pause_gameplay_music()
-                        else:
-                            start_gameplay_music()
+                        set_paused(not paused)
                     elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
                         wave_manager.start_next_wave()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
                     pos = event.pos
                     if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
-                        paused = False
-                        pygame.mouse.set_visible(False)
-                        start_gameplay_music()
+                        set_paused(False)
                     elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
                         open_settings("playing")
                     elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
