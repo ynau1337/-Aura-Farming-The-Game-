@@ -206,7 +206,7 @@ def main():
             pass
 
     def play_next_track():
-        nonlocal current_track_index
+        nonlocal current_track_index, current_track_path
         if not playlist:
             return
         for _ in range(len(playlist)):
@@ -222,9 +222,30 @@ def main():
                     pygame.mixer.music.load(track_path)
                     apply_music_volume()
                     pygame.mixer.music.play()
+                    current_track_path = track_path
                     return
                 except pygame.error:
                     pass
+                
+    current_track_path = None
+    
+    def play_random_track():
+        nonlocal current_track_path
+        if not playlist:
+            return
+        candidates = [p for p in playlist if os.path.exists(p)]
+        if not candidates:
+            return
+        if len(candidates) > 1 and current_track_path in candidates:
+            candidates.remove(current_track_path)
+        track_path = random.choice(candidates)
+        try:
+            pygame.mixer.music.load(track_path)
+            apply_music_volume()
+            pygame.mixer.music.play()
+            current_track_path = track_path
+        except pygame.error:
+            pass
                 
     def set_paused(value):
         nonlocal paused
@@ -467,8 +488,11 @@ def main():
                     if event.key == pygame.K_ESCAPE:
                         ui.play_sound("click")
                         set_paused(not paused)
-                    elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
-                        wave_manager.start_next_wave()
+                    elif not paused:
+                        if event.key == pygame.K_SPACE and wave_manager.between_waves:
+                            wave_manager.start_next_wave()
+                        elif event.key == pygame.K_r:
+                            play_random_track()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
                     pos = event.pos
                     if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
