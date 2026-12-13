@@ -92,6 +92,20 @@ def build_default_upgrades():
             stat_changes={"damage": 3, "fire_rate": 1},
         ),
         
+    # Эпические:
+        # 1
+        Upgrade(
+            upgrade_id="epic_sandevistan",
+            name="Сандевистан",
+            rarity="epic",
+            stat_text="Бесконечные рывки [SHIFT]",
+            description="Имплант ускорения рефлексов: рывки больше не тратят заряды и доступны без ограничений. ЭТО БАЗОВЫЙ ИМПЛАНТ!",
+            hover_sound="epic_sandevistan.m4a", 
+            music="epic_sandevistan_music.ogg",
+            icon="epic_sandevistan.jpg",
+            effect_fn=lambda player, ctx: setattr(player, "infinite_dashes", True),
+        ),
+        
         
     # Ультралегендарные:
         # 1
@@ -99,8 +113,8 @@ def build_default_upgrades():
             upgrade_id="ultrarare_nmk",
             name="НМК",
             rarity="ultrarare",
-            stat_text="+100 урона, +5 скорострельность, +2 скорость, +10000 хп",
-            description="Божественный напиток, созданный священными жителями Нытвенской земли, дающий силы недоступные обычному народу",
+            stat_text="+100 урона | +5 скорострельность | +2 скорость | +10000 хп",
+            description="Божественный напиток, созданный священными жителями Нытвенской земли, дающий силы недоступные обычному народу.",
             hover_sound="ultrarare_nmk.m4a",
             icon="ultrarare_nmk.jpeg",
             stat_changes={"damage": 100, "fire_rate": -5, "max_hp": 10000, "speed": 2},

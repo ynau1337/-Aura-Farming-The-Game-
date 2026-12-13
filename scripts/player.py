@@ -53,6 +53,7 @@ class Player(pygame.sprite.Sprite):
         self.max_dashes_per_wave = 2
         self.dashes_left = self.max_dashes_per_wave
         self.prev_shift_pressed = False
+        self.infinite_dashes = False
         
         self.dash_afterimages = []
         
@@ -165,8 +166,10 @@ class Player(pygame.sprite.Sprite):
         shift_just_pressed = shift_pressed and not self.prev_shift_pressed
         self.prev_shift_pressed = shift_pressed
 
-        if shift_just_pressed and self.dashes_left > 0 and self.dash_timer == 0:
-            self.dashes_left -= 1
+        can_dash = getattr(self, "infinite_dashes", False) or self.dashes_left > 0
+        if shift_just_pressed and can_dash and self.dash_timer == 0:
+            if not getattr(self, "infinite_dashes", False):
+                self.dashes_left -= 1
             self.dash_timer = self.dash_duration
             if dx != 0.0 or dy != 0.0:
                 self.dash_dx = dx
