@@ -506,6 +506,7 @@ def main():
                     elif not paused:
                         if event.key == pygame.K_SPACE and wave_manager.between_waves:
                             wave_manager.start_next_wave()
+                            player.reset_wave_dashes()
                         elif event.key == pygame.K_r:
                             play_random_track()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
