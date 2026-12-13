@@ -2,6 +2,8 @@ import pygame
 import os
 import random
 
+from upgrades import RARITY_META
+
 class MapManager:
     def __init__(self, world_width, world_height, tile_size=100):
         self.tile_size = tile_size
@@ -112,6 +114,7 @@ class UI:
         font_path = os.path.join("assets", "font", "BoldPixels.ttf")
         
         if os.path.exists(font_path):
+            self.font_small = pygame.font.Font(font_path, 20)
             self.font = pygame.font.Font(font_path, 26)
             self.font_bold = pygame.font.Font(font_path, 34)
         else:
@@ -235,8 +238,12 @@ class UI:
         max_dashes = max(1, getattr(player, "max_dashes_per_wave", 2))
         is_dashing = getattr(player, "dash_timer", 0) > 0
 
+        is_infinite = getattr(player, "infinite_dashes", False)
+        count_text = "∞" if is_infinite else f"{dashes_left}/{max_dashes}"
+        count_color = (80, 210, 255) if is_infinite else ((255, 215, 0) if dashes_left > 0 else (150, 150, 160))
+        count_surf = self.font.render(count_text, True, count_color)
+
         title_surf = self.font.render("РЫВКИ [SHIFT]", True, (240, 240, 240))
-        count_surf = self.font.render(f"{dashes_left}/{max_dashes}", True, (255, 215, 0) if dashes_left > 0 else (150, 150, 160))
 
         box_size = 22
         box_gap = 8
@@ -272,9 +279,9 @@ class UI:
 
         for i in range(max_dashes):
             cell_rect = pygame.Rect(boxes_x + i * (box_size + box_gap), boxes_y, box_size, box_size)
-            if i < dashes_left:
-                fill_col = (80, 210, 255) if is_dashing else (255, 215, 0)
-                border_col = (200, 245, 255) if is_dashing else (255, 240, 150)
+            if is_infinite or i < dashes_left:
+                fill_col = (80, 210, 255) if (is_dashing or is_infinite) else (255, 215, 0)
+                border_col = (200, 245, 255) if (is_dashing or is_infinite) else (255, 240, 150)
             else:
                 fill_col = (45, 45, 55)
                 border_col = (100, 100, 118)
@@ -688,3 +695,129 @@ class UI:
         surface.blit(cancel_txt, cancel_txt.get_rect(center=cancel_rect.center))
 
         return {"confirm": confirm_rect, "cancel": cancel_rect}
+    
+    def _wrap_text(self, text, font, max_width):
+        words = text.split(" ")
+        lines = []
+        current_line = ""
+        for word in words:
+            test_line = f"{current_line} {word}".strip()
+            if font.size(test_line)[0] <= max_width:
+                current_line = test_line
+            else:
+                if current_line:
+                    lines.append(current_line)
+                current_line = word
+        if current_line:
+            lines.append(current_line)
+        return lines
+
+    def draw_upgrade_selection(self, screen, upgrades, upgrade_manager, mouse_pos=None):
+        if mouse_pos is None:
+            mouse_pos = pygame.mouse.get_pos()
+
+        w, h = screen.get_size()
+
+        overlay = pygame.Surface((w, h), pygame.SRCALPHA)
+        overlay.fill((10, 12, 18, 195))
+        screen.blit(overlay, (0, 0))
+
+        title_font = getattr(self, "title_font", None) or getattr(self, "font_large", None) or pygame.font.SysFont("arial", 42, bold=True)
+        font_med = getattr(self, "font_medium", None) or getattr(self, "font", None) or pygame.font.SysFont("arial", 24, bold=True)
+        font_small = getattr(self, "font_small", None) or pygame.font.SysFont("arial", 18)
+
+        title_surf = title_font.render("ВЫБЕРИ УЛУЧШЕНИЕ", True, (245, 245, 250))
+        screen.blit(title_surf, title_surf.get_rect(center=(w // 2, int(h * 0.13))))
+
+        heal_surf = font_small.render("Выбор любого улучшения восстанавливает +3 HP", True, (110, 235, 145))
+        screen.blit(heal_surf, heal_surf.get_rect(center=(w // 2, int(h * 0.19))))
+
+        card_w = min(330, int(w * 0.36))
+        card_h = min(430, int(h * 0.62))
+        gap = max(36, int(w * 0.05))
+
+        count = len(upgrades)
+        total_w = count * card_w + max(0, count - 1) * gap
+        start_x = (w - total_w) // 2
+        card_y = (h - card_h) // 2 + 20
+
+        card_rects = []
+        hovered_upgrade = None
+
+        for idx, upg in enumerate(upgrades):
+            cx = start_x + idx * (card_w + gap)
+            rect = pygame.Rect(cx, card_y, card_w, card_h)
+            is_hovered = rect.collidepoint(mouse_pos)
+            if is_hovered:
+                hovered_upgrade = upg
+            card_rects.append((rect, upg))
+
+            meta = RARITY_META.get(upg.rarity, RARITY_META["common"])
+            rarity_color = meta["color"]
+            border_color = (255, 255, 255) if is_hovered else meta["border"]
+            bg_color = (34, 38, 50) if is_hovered else (24, 27, 36)
+
+            if is_hovered:
+                glow_rect = rect.inflate(10, 10)
+                pygame.draw.rect(screen, rarity_color, glow_rect, width=2, border_radius=18)
+
+            pygame.draw.rect(screen, bg_color, rect, border_radius=14)
+            pygame.draw.rect(screen, border_color, rect, width=3, border_radius=14)
+
+            header_rect = pygame.Rect(rect.x + 3, rect.y + 3, rect.width - 6, 36)
+            pygame.draw.rect(
+                screen,
+                (36, 40, 52),
+                header_rect,
+                border_top_left_radius=11,
+                border_top_right_radius=11,
+            )
+            rarity_surf = font_small.render(meta["label"].upper(), True, rarity_color)
+            screen.blit(rarity_surf, rarity_surf.get_rect(center=header_rect.center))
+
+            icon_size = 76
+            icon_surf = upgrade_manager.get_icon(upg, size=(icon_size, icon_size))
+            icon_rect = icon_surf.get_rect(center=(rect.centerx, rect.y + 92))
+            screen.blit(icon_surf, icon_rect)
+
+            name_lines = self._wrap_text(upg.name, font_med, card_w - 32)
+            cur_y = icon_rect.bottom + 18
+            for line in name_lines[:2]:
+                name_surf = font_med.render(line, True, (250, 250, 255))
+                screen.blit(name_surf, name_surf.get_rect(centerx=rect.centerx, top=cur_y))
+                cur_y += name_surf.get_height() + 4
+
+            cur_y += 8
+            stat_lines = self._wrap_text(upg.stat_text, font_small, card_w - 50)
+            if not stat_lines:
+                stat_lines = [upg.stat_text]
+
+            line_h = font_small.get_height()
+            stat_box_h = max(38, len(stat_lines) * (line_h + 4) + 12)
+            stat_box = pygame.Rect(rect.x + 18, cur_y, card_w - 36, stat_box_h)
+            pygame.draw.rect(screen, (18, 20, 28), stat_box, border_radius=8)
+            pygame.draw.rect(screen, meta["border"], stat_box, width=1, border_radius=8)
+
+            total_stat_text_h = len(stat_lines) * line_h + (len(stat_lines) - 1) * 4
+            stat_text_y = stat_box.centery - total_stat_text_h // 2
+            for s_line in stat_lines:
+                stat_surf = font_small.render(s_line, True, rarity_color)
+                screen.blit(stat_surf, stat_surf.get_rect(centerx=stat_box.centerx, top=stat_text_y))
+                stat_text_y += line_h + 4
+                
+            cur_y = stat_box.bottom + 10
+            desc_lines = self._wrap_text(upg.description, font_small, card_w - 36)
+            max_desc_y = rect.bottom - 38
+            for line in desc_lines:
+                desc_surf = font_small.render(line, True, (195, 200, 212))
+                if cur_y + desc_surf.get_height() > max_desc_y:
+                    break
+                screen.blit(desc_surf, desc_surf.get_rect(centerx=rect.centerx, top=cur_y))
+                cur_y += desc_surf.get_height() + 3
+
+            hint_color = (255, 255, 255) if is_hovered else (140, 148, 165)
+            hint_surf = font_small.render(f"[{idx + 1}] Выбрать", True, hint_color)
+            screen.blit(hint_surf, hint_surf.get_rect(centerx=rect.centerx, bottom=rect.bottom - 14))
+
+        upgrade_manager.update_hover_sound(hovered_upgrade, loop=True)
+        return card_rects
