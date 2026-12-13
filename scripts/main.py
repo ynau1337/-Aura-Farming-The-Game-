@@ -588,7 +588,7 @@ def main():
                             
             for enemy in enemies_group:
                 if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
-                    if player.invulnerable_timer == 0:
+                    if player.invulnerable_timer == 0 and player.dash_timer == 0:
                         player.take_damage(enemy.damage)
                         for _ in range(random.randint(3, 5)):
                             particles_group.add(BloodParticle(player.rect.centerx, player.rect.centery))
