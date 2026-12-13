@@ -5,6 +5,7 @@ import random
 import cv2
 import ctypes
 import json
+import webbrowser
 
 from player import Player
 from weapon import BloodParticle
@@ -137,6 +138,12 @@ def main():
         os.path.join("assets", "sound", "menu_bg3.ogg"),
     ]
     selected_menu_track = 0
+    
+    social_links = {
+        "social_github": "https://github.com/ynau1337/-Aura-Farming-The-Game-",
+        "social_telegram": "https://t.me/freaKovat66",
+        "social_donate": "https://www.donationalerts.com/r/freakovat66",
+    }
     
     game_state = "menu"
     paused = False
@@ -410,6 +417,16 @@ def main():
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pos = event.pos
                     clicked_track = False
+                    clicked_social = False
+                    for s_key, url in social_links.items():
+                        s_rect = menu_buttons.get(s_key)
+                        if s_rect and s_rect.collidepoint(pos):
+                            ui.play_sound("click")
+                            webbrowser.open(url)
+                            clicked_social = True
+                            break
+                    if clicked_social:
+                        continue
                     for idx in range(3):
                         t_rect = menu_buttons.get(f"menu_track_{idx}")
                         if t_rect and t_rect.collidepoint(pos):
@@ -499,7 +516,7 @@ def main():
                     if ctrl and ctrl.get("hit"):
                         hover_targets.append((f"settings_{k}", ctrl["hit"]))
             else:
-                for k in ("menu_track_0", "menu_track_1", "menu_track_2", "play", "settings", "quit"):
+                for k in ("menu_track_0", "menu_track_1", "menu_track_2", "social_github", "social_telegram", "social_donate", "play", "settings", "quit"):
                     if menu_buttons.get(k):
                         hover_targets.append((f"menu_{k}", menu_buttons[k]))
             update_ui_hover(hover_targets)
