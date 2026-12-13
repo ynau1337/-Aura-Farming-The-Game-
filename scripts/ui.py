@@ -140,6 +140,22 @@ class UI:
             "fire_rate": load_icon("icon_fire.png")
         }
         
+        def load_social_icon(filename, size=(44, 44)):
+            path = os.path.join(sprites_dir, filename)
+            if os.path.exists(path):
+                try:
+                    img = pygame.image.load(path).convert_alpha()
+                    return pygame.transform.scale(img, size)
+                except pygame.error:
+                    pass
+            return pygame.Surface(size, pygame.SRCALPHA)
+
+        self.social_icons = {
+            "github": load_social_icon("icon1.png"),
+            "telegram": load_social_icon("icon2.png"),
+            "donate": load_social_icon("icon3.png"),
+        }
+        
         ui_sound_dir = os.path.join("assets", "sound", "ui")
 
         def load_ui_sound(filename, default_vol):
@@ -393,6 +409,50 @@ class UI:
 
             txt_surf = self.font.render(label, True, (245, 245, 245))
             surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+
+        social_items = [
+            ("social_github", self.social_icons.get("github")),
+            ("social_telegram", self.social_icons.get("telegram")),
+            ("social_donate", self.social_icons.get("donate")),
+        ]
+        social_btn_size = 56
+        social_gap = 12
+        margin_right = 24
+        margin_bottom = 24
+
+        total_social_w = len(social_items) * social_btn_size + (len(social_items) - 1) * social_gap
+        start_sx = self.width - margin_right - total_social_w
+        sy = self.height - margin_bottom - social_btn_size
+
+        for idx, (key, icon_surf) in enumerate(social_items):
+            s_rect = pygame.Rect(
+                start_sx + idx * (social_btn_size + social_gap),
+                sy,
+                social_btn_size,
+                social_btn_size,
+            )
+            rects[key] = s_rect
+            s_hover = s_rect.collidepoint(mouse_pos)
+
+            pygame.draw.rect(
+                surface,
+                (72, 72, 92) if s_hover else (38, 38, 48),
+                s_rect,
+                border_radius=8,
+            )
+            pygame.draw.rect(
+                surface,
+                (255, 215, 0) if s_hover else (110, 110, 130),
+                s_rect,
+                width=2,
+                border_radius=8,
+            )
+
+            if icon_surf:
+                icon_rect = icon_surf.get_rect(center=s_rect.center)
+                if s_hover:
+                    icon_rect.y -= 2
+                surface.blit(icon_surf, icon_rect)
 
         return rects
     
