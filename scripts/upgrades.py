@@ -125,6 +125,18 @@ def build_default_upgrades():
             icon="epic_mrbeast.jpg",
             stat_changes={"multishot": 1},
         ),
+        # 4
+        Upgrade(
+            upgrade_id="jarvis",
+            name="Джарвис, наведись",
+            rarity="epic",
+            stat_text="Автозахват ближайших врагов",
+            description="Автоматический захват ближайших угроз в радиусе поражения.",
+            hover_sound="epic_jarvis.m4a",
+            music="epic_jarvis_music.ogg",
+            icon="epic_jarvis.jpg",
+            effect_fn=lambda player, ctx: setattr(player, "auto_aim", True),
+        ),
         
         
     # Ультралегендарные:
