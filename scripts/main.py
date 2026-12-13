@@ -131,6 +131,13 @@ def main():
     random.shuffle(playlist)
     current_track_index = 0
     
+    menu_tracks = [
+        os.path.join("assets", "sound", "menu_bg1.ogg"),
+        os.path.join("assets", "sound", "menu_bg2.ogg"),
+        os.path.join("assets", "sound", "menu_bg3.ogg"),
+    ]
+    selected_menu_track = 0
+    
     game_state = "menu"
     paused = False
     settings_open = False
@@ -171,6 +178,25 @@ def main():
     
     def apply_music_volume():
         pygame.mixer.music.set_volume(get_target_music_volume())
+        
+    def play_menu_music(track_index=None, force_restart=False):
+        nonlocal selected_menu_track
+        if track_index is not None:
+            selected_menu_track = track_index % len(menu_tracks)
+        if not menu_tracks:
+            return
+        track_path = menu_tracks[selected_menu_track]
+        if not os.path.exists(track_path):
+            return
+        try:
+            if force_restart or not pygame.mixer.music.get_busy():
+                pygame.mixer.music.load(track_path)
+                pygame.mixer.music.set_volume(music_volume)
+                pygame.mixer.music.play(-1)
+            else:
+                pygame.mixer.music.set_volume(music_volume)
+        except pygame.error:
+            pass
 
     def play_next_track():
         nonlocal current_track_index
@@ -239,6 +265,8 @@ def main():
             
     apply_music_volume()        
     apply_sfx_volume()
+    if game_state == "menu":
+        play_menu_music(selected_menu_track, force_restart=True)
     
     def update_ui_hover(active_rects):
         nonlocal hovered_ui_id
@@ -297,6 +325,7 @@ def main():
         reset_run_state()
         stop_gameplay_music()
         pygame.mouse.set_visible(True)
+        play_menu_music(selected_menu_track, force_restart=True)
 
     def open_settings(return_target):
         nonlocal settings_open, settings_return_to, active_slider
@@ -380,6 +409,17 @@ def main():
                     begin_play_transition()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pos = event.pos
+                    clicked_track = False
+                    for idx in range(3):
+                        t_rect = menu_buttons.get(f"menu_track_{idx}")
+                        if t_rect and t_rect.collidepoint(pos):
+                            ui.play_sound("click")
+                            play_menu_music(idx, force_restart=True)
+                            clicked_track = True
+                            break
+                    if clicked_track:
+                        continue
+                    
                     if menu_buttons.get("play") and menu_buttons["play"].collidepoint(pos):
                         ui.play_sound("click")
                         begin_play_transition()
@@ -426,6 +466,8 @@ def main():
                         
         if transition_state == "fade_out":
             transition_alpha = min(255.0, transition_alpha + transition_speed * dt)
+            if game_state == "menu" and pygame.mixer.music.get_busy():
+                pygame.mixer.music.set_volume(music_volume * (1.0 - transition_alpha / 255.0))
             if transition_alpha >= 255.0:
                 start_new_run()
                 transition_state = "fade_in"
@@ -436,7 +478,9 @@ def main():
 
         if game_state == "menu":
             pygame.mouse.set_visible(True)
-            menu_buttons = ui.draw_main_menu(screen)
+            if not pygame.mixer.music.get_busy() and transition_state == "none":
+                play_menu_music(selected_menu_track, force_restart=True)
+            menu_buttons = ui.draw_main_menu(screen, selected_menu_track)
             if settings_open:
                 settings_controls = ui.draw_settings_menu(
                     screen, music_volume, sfx_volume, fullscreen, active_slider
@@ -445,7 +489,7 @@ def main():
                 fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
                 fade_surf.fill((0, 0, 0, int(transition_alpha)))
                 screen.blit(fade_surf, (0, 0))
-            hover_targets = []
+            hover_targets = []  
             if settings_open:
                 for k in ("fullscreen", "back"):
                     if settings_controls.get(k):
@@ -455,7 +499,7 @@ def main():
                     if ctrl and ctrl.get("hit"):
                         hover_targets.append((f"settings_{k}", ctrl["hit"]))
             else:
-                for k in ("play", "settings", "quit"):
+                for k in ("menu_track_0", "menu_track_1", "menu_track_2", "play", "settings", "quit"):
                     if menu_buttons.get(k):
                         hover_targets.append((f"menu_{k}", menu_buttons[k]))
             update_ui_hover(hover_targets)
