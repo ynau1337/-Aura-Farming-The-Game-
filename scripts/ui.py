@@ -255,7 +255,7 @@ class UI:
         overlay.fill((0, 0, 0, 165))
         surface.blit(overlay, (0, 0))
         
-        panel_w, panel_h = 480, 300
+        panel_w, panel_h = 480, 335
         panel_rect = pygame.Rect(
             (self.width - panel_w) // 2,
             (self.height - panel_h) // 2,
@@ -320,6 +320,10 @@ class UI:
             )
             txt = self.font.render(label, True, (245, 245, 245))
             surface.blit(txt, txt.get_rect(center=rect.center))
+            
+        hint_surf = self.font.render("[R] — Случайный трек", True, (175, 180, 195))
+        hint_rect = hint_surf.get_rect(midtop=(panel_rect.centerx, bottom_y + btn_h + 14))
+        surface.blit(hint_surf, hint_rect)
 
         return rects
     
