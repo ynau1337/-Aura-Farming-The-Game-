@@ -228,6 +228,60 @@ class UI:
             surface.blit(text_surf, (text_x, current_y))
             current_y += text_surf.get_height() + line_spacing
             
+        return pygame.Rect(start_x, start_y, max_w + padding_x * 2, total_h + padding_y * 2)
+    
+    def draw_dash_counter(self, surface, player, anchor_rect=None):
+        dashes_left = getattr(player, "dashes_left", 0)
+        max_dashes = max(1, getattr(player, "max_dashes_per_wave", 2))
+        is_dashing = getattr(player, "dash_timer", 0) > 0
+
+        title_surf = self.font.render("РЫВКИ [SHIFT]", True, (240, 240, 240))
+        count_surf = self.font.render(f"{dashes_left}/{max_dashes}", True, (255, 215, 0) if dashes_left > 0 else (150, 150, 160))
+
+        box_size = 22
+        box_gap = 8
+        pad_x = 12
+        pad_y = 10
+
+        boxes_w = max_dashes * box_size + (max_dashes - 1) * box_gap
+        top_row_w = title_surf.get_width() + 10 + count_surf.get_width()
+        inner_w = max(top_row_w, boxes_w)
+
+        top_row_h = max(title_surf.get_height(), count_surf.get_height())
+        total_w = inner_w + pad_x * 2
+        total_h = top_row_h + 10 + box_size + pad_y * 2
+
+        if anchor_rect is not None:
+            panel_x = anchor_rect.right + 14
+            panel_y = anchor_rect.top
+        else:
+            panel_x = 15
+            panel_y = 200
+
+        bg_surf = pygame.Surface((total_w, total_h), pygame.SRCALPHA)
+        bg_surf.fill((20, 20, 20, 160))
+        surface.blit(bg_surf, (panel_x, panel_y))
+
+        title_y = panel_y + pad_y + (top_row_h - title_surf.get_height()) // 2
+        count_y = panel_y + pad_y + (top_row_h - count_surf.get_height()) // 2
+        surface.blit(title_surf, (panel_x + pad_x, title_y))
+        surface.blit(count_surf, (panel_x + total_w - pad_x - count_surf.get_width(), count_y))
+
+        boxes_y = panel_y + pad_y + top_row_h + 10
+        boxes_x = panel_x + (total_w - boxes_w) // 2
+
+        for i in range(max_dashes):
+            cell_rect = pygame.Rect(boxes_x + i * (box_size + box_gap), boxes_y, box_size, box_size)
+            if i < dashes_left:
+                fill_col = (80, 210, 255) if is_dashing else (255, 215, 0)
+                border_col = (200, 245, 255) if is_dashing else (255, 240, 150)
+            else:
+                fill_col = (45, 45, 55)
+                border_col = (100, 100, 118)
+
+            pygame.draw.rect(surface, fill_col, cell_rect, border_radius=5)
+            pygame.draw.rect(surface, border_col, cell_rect, width=2, border_radius=5)
+            
     def draw_wave_info(self, surface, wave_manager):
         wave_surf = self.font_bold.render(f"Волна {wave_manager.current_wave} / {wave_manager.max_waves}", True, (255, 255, 255))
         wave_rect = wave_surf.get_rect(midtop=(self.width // 2, 15))
@@ -323,7 +377,7 @@ class UI:
             
         hint_surf = self.font.render("[R] — Случайный трек", True, (175, 180, 195))
         hint_rect = hint_surf.get_rect(midtop=(panel_rect.centerx, bottom_y + btn_h + 14))
-        surface.blit(hint_surf, hint_rect)
+        surface.blit(hint_surf, hint_rect)  
 
         return rects
     
