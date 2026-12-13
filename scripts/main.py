@@ -103,7 +103,7 @@ def main():
     SCREEN_HEIGHT = 810
     mode_flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), mode_flags)
-    pygame.display.set_caption("Auro Farming: The Game")
+    pygame.display.set_caption("Aura Farming: The Game")
     
     pygame.mouse.set_visible(True)
     clock = pygame.time.Clock()
@@ -139,6 +139,7 @@ def main():
     
     confirm_menu_open = False
     confirm_buttons = {}
+    hovered_ui_id = None
 
     def open_confirm_menu():
         nonlocal confirm_menu_open
@@ -234,9 +235,25 @@ def main():
             wave_manager.wave_clear_sound.set_volume(base_clear_vol * sfx_volume)
         if Enemy.death_sound:
             Enemy.death_sound.set_volume(base_death_vol * sfx_volume)
+        ui.set_sfx_volume(sfx_volume)
             
     apply_music_volume()        
     apply_sfx_volume()
+    
+    def update_ui_hover(active_rects):
+        nonlocal hovered_ui_id
+        if transition_state != "none":
+            hovered_ui_id = None
+            return
+        mouse_pos = pygame.mouse.get_pos()
+        current_id = None
+        for key, rect in active_rects:
+            if rect and rect.collidepoint(mouse_pos):
+                current_id = key
+                break
+        if current_id is not None and current_id != hovered_ui_id:
+            ui.play_sound("hover")
+        hovered_ui_id = current_id
     
     def toggle_fullscreen():
         nonlocal fullscreen, screen
@@ -328,6 +345,7 @@ def main():
 
             if settings_open:
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    ui.play_sound("back")
                     close_settings()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pos = event.pos
@@ -340,8 +358,10 @@ def main():
                         active_slider = "sfx"
                         update_slider_from_pos("sfx", sfx_ctrl["track"], pos[0])
                     elif settings_controls.get("fullscreen") and settings_controls["fullscreen"].collidepoint(pos):
+                        ui.play_sound("click")
                         toggle_fullscreen()
                     elif settings_controls.get("back") and settings_controls["back"].collidepoint(pos):
+                        ui.play_sound("back")
                         close_settings()
                 elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
                     active_slider = None
@@ -356,40 +376,52 @@ def main():
 
             if game_state == "menu":
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+                    ui.play_sound("click")
                     begin_play_transition()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pos = event.pos
                     if menu_buttons.get("play") and menu_buttons["play"].collidepoint(pos):
+                        ui.play_sound("click")
                         begin_play_transition()
                     elif menu_buttons.get("settings") and menu_buttons["settings"].collidepoint(pos):
+                        ui.play_sound("click")
                         open_settings("menu")
                     elif menu_buttons.get("quit") and menu_buttons["quit"].collidepoint(pos):
+                        ui.play_sound("quit")
+                        pygame.time.delay(180)
                         running = False
 
             elif game_state == "playing":
                 if confirm_menu_open:
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        ui.play_sound("click")
                         close_confirm_menu()
                     elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                         pos = event.pos
                         if confirm_buttons.get("confirm") and confirm_buttons["confirm"].collidepoint(pos):
+                            ui.play_sound("back")
                             return_to_main_menu()
                         elif confirm_buttons.get("cancel") and confirm_buttons["cancel"].collidepoint(pos):
+                            ui.play_sound("click")
                             close_confirm_menu()
                     continue
 
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
+                        ui.play_sound("click")
                         set_paused(not paused)
                     elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
                         wave_manager.start_next_wave()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
                     pos = event.pos
                     if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
+                        ui.play_sound("click")
                         set_paused(False)
                     elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
+                        ui.play_sound("click")
                         open_settings("playing")
                     elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
+                        ui.play_sound("click")
                         open_confirm_menu()
                         
         if transition_state == "fade_out":
@@ -413,6 +445,20 @@ def main():
                 fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
                 fade_surf.fill((0, 0, 0, int(transition_alpha)))
                 screen.blit(fade_surf, (0, 0))
+            hover_targets = []
+            if settings_open:
+                for k in ("fullscreen", "back"):
+                    if settings_controls.get(k):
+                        hover_targets.append((f"settings_{k}", settings_controls[k]))
+                for k in ("music", "sfx"):
+                    ctrl = settings_controls.get(k)
+                    if ctrl and ctrl.get("hit"):
+                        hover_targets.append((f"settings_{k}", ctrl["hit"]))
+            else:
+                for k in ("play", "settings", "quit"):
+                    if menu_buttons.get(k):
+                        hover_targets.append((f"menu_{k}", menu_buttons[k]))
+            update_ui_hover(hover_targets)
             pygame.display.flip()
             continue
                 
@@ -498,14 +544,29 @@ def main():
         ui.draw(screen, player)
         ui.draw_wave_info(screen, wave_manager)
         
+        hover_targets = []
         if settings_open:
             settings_controls = ui.draw_settings_menu(
                 screen, music_volume, sfx_volume, fullscreen, active_slider
             )
+            for k in ("fullscreen", "back"):
+                if settings_controls.get(k):
+                    hover_targets.append((f"settings_{k}", settings_controls[k]))
+            for k in ("music", "sfx"):
+                ctrl = settings_controls.get(k)
+                if ctrl and ctrl.get("hit"):
+                    hover_targets.append((f"settings_{k}", ctrl["hit"]))
         elif paused:
             pause_buttons = ui.draw_pause_menu(screen)
             if confirm_menu_open:
                 confirm_buttons = ui.draw_confirm_menu_dialog(screen)
+                for k in ("confirm", "cancel"):
+                    if confirm_buttons.get(k):
+                        hover_targets.append((f"confirm_{k}", confirm_buttons[k]))
+            else:
+                for k in ("resume", "settings", "menu"):
+                    if pause_buttons.get(k):
+                        hover_targets.append((f"pause_{k}", pause_buttons[k]))
         else:
             mouse_pos = pygame.mouse.get_pos()
             crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
@@ -515,6 +576,8 @@ def main():
             fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
             fade_surf.fill((0, 0, 0, int(transition_alpha)))
             screen.blit(fade_surf, (0, 0))
+        
+        update_ui_hover(hover_targets)
             
         pygame.display.flip()
         
