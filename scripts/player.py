@@ -28,6 +28,7 @@ class Player(pygame.sprite.Sprite):
         self.damage = 0.5
         self.fire_rate = 15
         self.bullet_pierce = 0
+        self.multishot = 1
         
         self.is_moving = False
         self.anim_index = 0
@@ -232,21 +233,27 @@ class Player(pygame.sprite.Sprite):
         
     def shoot(self, bullets_group):
         muzzle_distance = 90
-        spawn_x = self.rect.centerx + math.cos(self.weapon_angle) * muzzle_distance
-        spawn_y = self.rect.centery + math.sin(self.weapon_angle) * muzzle_distance
+        count = max(1, int(getattr(self, "multishot", 1)))
+        spread = 0.08  # лёгкий веер между пулями
 
-        bullet = Bullet(
-            spawn_x,
-            spawn_y,
-            self.weapon_angle,
-            damage=self.damage,
-            pierce=getattr(self, "bullet_pierce", 0),
-        )
-        bullets_group.add(bullet)
-        
+        for i in range(count):
+            offset_angle = (i - (count - 1) / 2) * spread
+            angle = self.weapon_angle + offset_angle
+            spawn_x = self.rect.centerx + math.cos(angle) * muzzle_distance
+            spawn_y = self.rect.centery + math.sin(angle) * muzzle_distance
+
+            bullet = Bullet(
+                spawn_x,
+                spawn_y,
+                angle,
+                damage=self.damage,
+                pierce=getattr(self, "bullet_pierce", 0),
+            )
+            bullets_group.add(bullet)
+
         if self.shoot_sound:
             self.shoot_sound.play()
-        
+
         self.is_shooting_anim = True
         self.weapon_anim_index = 0
         self.weapon_anim_timer = pygame.time.get_ticks()

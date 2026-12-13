@@ -113,6 +113,18 @@ def build_default_upgrades():
             icon="epic_upside_down.jpg",
             stat_changes={"bullet_pierce": 5},
         ),
+        # 3
+        Upgrade(
+            upgrade_id="mrbeast",
+            name="Мистер Бист обновил калаш",
+            rarity="epic",
+            stat_text="+1 пуля за выстрел | меняет музыку",
+            description="Мистер Бист выкупил оружейный завод, обновил ствольную коробку и бесплатно добавил вторую пулю к каждому выстрелу!",
+            hover_sound="epic_mrbeast.m4a",
+            music="epic_mrbeast_music.mp3",
+            icon="epic_mrbeast.jpg",
+            stat_changes={"multishot": 1},
+        ),
         
         
     # Ультралегендарные:
