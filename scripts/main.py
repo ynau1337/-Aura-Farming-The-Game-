@@ -622,7 +622,7 @@ def main():
                 
         if not paused and not settings_open and not choosing_upgrade:
             pygame.mouse.set_visible(False)
-            player.update(bullets_group)
+            player.update(bullets_group, enemies_group)
             bullets_group.update()
             
             player.rect.clamp_ip(pygame.Rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT))
