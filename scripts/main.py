@@ -118,11 +118,19 @@ def main():
                 except pygame.error:
                     pass
                 
-    def ensure_music_playing():
+    def start_gameplay_music():
         if not pygame.mixer.music.get_busy():
-            play_next_track
+            play_next_track()
+        else:
+            pygame.mixer.music.unpause()
 
-    play_next_track()
+    def pause_gameplay_music():
+        if pygame.mixer.music.get_busy():
+            pygame.mixer.music.pause()
+
+    def stop_gameplay_music():
+        pygame.mixer.music.stop()
+
     pygame.mixer.music.set_endevent(pygame.USEREVENT)
     
     WORLD_WIDTH = 2500
@@ -154,16 +162,17 @@ def main():
     def start_new_run():
         nonlocal game_state, paused
         reset_run_state()
-        ensure_music_playing()
         paused = False
         game_state = "playing"
         pygame.mouse.set_visible(False)
+        play_next_track()
 
     def return_to_main_menu():
         nonlocal game_state, paused
         paused = False
         game_state = "menu"
         reset_run_state()
+        stop_gameplay_music()
         pygame.mouse.set_visible(True)
     
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
@@ -200,6 +209,10 @@ def main():
                     if event.key == pygame.K_ESCAPE:
                         paused = not paused
                         pygame.mouse.set_visible(paused)
+                        if paused:
+                            pause_gameplay_music()
+                        else:
+                            start_gameplay_music()
                     elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
                         wave_manager.start_next_wave()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
@@ -207,6 +220,7 @@ def main():
                     if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
                         paused = False
                         pygame.mouse.set_visible(False)
+                        start_gameplay_music()
                     elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
                         on_pause_settings()
                     elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
