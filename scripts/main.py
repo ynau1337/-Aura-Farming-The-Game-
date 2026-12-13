@@ -102,7 +102,7 @@ def main():
     SCREEN_WIDTH = 1440
     SCREEN_HEIGHT = 810
     mode_flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
-    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
+    screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), mode_flags)
     pygame.display.set_caption("Auro Farming: The Game")
     
     pygame.mouse.set_visible(True)
