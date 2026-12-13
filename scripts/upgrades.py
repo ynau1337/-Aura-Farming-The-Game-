@@ -346,7 +346,7 @@ class UpgradeManager:
             if os.path.exists(path):
                 try:
                     pygame.mixer.music.load(path)
-                    pygame.mixer.music.play(-1)
+                    pygame.mixer.music.play()
                 except pygame.error:
                     pass
                 break
