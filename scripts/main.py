@@ -375,6 +375,7 @@ def main():
         choosing_upgrade = False
         upgrade_choices = []
         upgrade_card_rects = []
+        show_no_boss_note = False
 
         apply_sfx_volume()
 
@@ -434,6 +435,7 @@ def main():
     menu_buttons = {}
     pause_buttons = {}
     settings_controls = {}
+    show_no_boss_note = False
     
     running = True
     while running:
@@ -524,6 +526,8 @@ def main():
 
                         if picked is not None:
                             upgrade_manager.select_upgrade(picked, player)
+                            if getattr(wave_manager, "current_wave", 0) == 19:
+                                show_no_boss_note = True
                             choosing_upgrade = False
                             upgrade_choices = []
                             upgrade_card_rects = []
@@ -536,6 +540,8 @@ def main():
 
                         if picked is not None:
                             upgrade_manager.select_upgrade(picked, player)
+                            if getattr(wave_manager, "current_wave", 0) == 19:
+                                show_no_boss_note = True
                             choosing_upgrade = False
                             upgrade_choices = []
                             upgrade_card_rects = []
@@ -560,6 +566,7 @@ def main():
                         set_paused(not paused)
                     elif not paused:
                         if event.key == pygame.K_SPACE and wave_manager.between_waves:
+                            show_no_boss_note = False
                             wave_manager.start_next_wave()
                             player.reset_wave_dashes()
                         elif event.key == pygame.K_r:
@@ -673,6 +680,17 @@ def main():
                 pygame.quit()
                 ctypes.windll.user32.MessageBoxW(0, "ПАДИ НИЦ!!! СКЛОНИСЬ СМЕРД!!!", "Казуал: поражение", 0x10)
                 sys.exit()
+                
+            if getattr(wave_manager, "victory", False):
+                upgrade_manager.stop_hover_sound()
+                pygame.quit()
+                ctypes.windll.user32.MessageBoxW(
+                    0,
+                    "ВЫ ЗАБАНЕНЫ ЗА ЧИТЫ! Античит зафиксировал подозрительно высокую ауру после 20 волны.",
+                    "VAC / Anti-Cheat Ban",
+                    0x10,
+                )
+                sys.exit(1)
         
             if player.shake_timer > 0:
                 offset_x += random.randint(-2, 2)
@@ -725,6 +743,18 @@ def main():
         stats_rect = ui.draw(screen, player)
         ui.draw_dash_counter(screen, player, stats_rect)
         ui.draw_wave_info(screen, wave_manager)
+        
+        if show_no_boss_note and game_state == "playing":
+            note_font = ui.font_bold if hasattr(ui, "font_bold") else pygame.font.SysFont("arial", 28, bold=True)
+            note_surf = note_font.render(
+                "Босса мы не успели добавить, так что на 20 волне просто жирнющие мобы! [SPACE]",
+                True,
+                (255, 220, 80),
+            )
+            note_bg = note_surf.get_rect(center=(screen.get_width() // 2, 125)).inflate(32, 16)
+            pygame.draw.rect(screen, (20, 20, 26), note_bg, border_radius=10)
+            pygame.draw.rect(screen, (230, 70, 70), note_bg, 2, border_radius=10)
+            screen.blit(note_surf, note_surf.get_rect(center=note_bg.center))
         
         hover_targets = []
         if settings_open:
