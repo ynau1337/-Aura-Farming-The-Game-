@@ -10,6 +10,14 @@ from weapon import BloodParticle
 from ui import MapManager, UI
 from wave_manager import WaveManager
 
+def on_pause_settings():
+    # TODO: открыть экран настроек
+    print("Нажата кнопка Настройки")
+    
+def on_pause_main_menu():
+    # TODO: перейти в главное меню и сбросить/сохранить состояние игры
+    print("Нажата кнопка В меню")
+
 def play_game_over_video(screen, video_path):
     if not os.path.exists(video_path):
         print(f"Видео не найдено по пути: {video_path}")
@@ -123,6 +131,9 @@ def main():
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
     
+    paused = False
+    pause_buttons = {}
+    
     running = True
     while running:
         dt = clock.tick(FPS) / 1000.0
@@ -131,52 +142,67 @@ def main():
                 running = False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    running = False
-                if event.key == pygame.K_SPACE and wave_manager.between_waves:
+                    paused = not paused
+                    pygame.mouse.set_visible(paused)
+                elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
                     wave_manager.start_next_wave()
+            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
+                pos = event.pos
+                if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
+                    paused = False
+                    pygame.mouse.set_visible(False)
+                elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
+                    on_pause_settings()
+                elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
+                    on_pause_main_menu()
             if event.type == pygame.USEREVENT:
                 play_next_track()
+                
+        if not paused:
             
-        player.update(bullets_group)
-        bullets_group.update()
+            player.update(bullets_group)
+            bullets_group.update()
+            
+            player.rect.clamp_ip(pygame.Rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT))
+            player.x = float(player.rect.centerx)
+            player.y = float(player.rect.centery)
+            
+            offset_x = player.rect.centerx - SCREEN_WIDTH // 2
+            offset_y = player.rect.centery - SCREEN_HEIGHT // 2
+            
+            wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
+            enemies_group.update(player)
+            particles_group.update()
+            
+            hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, True)
+            for enemy, hit_bullets in hits.items():
+                if not enemy.is_dead:
+                    for b in hit_bullets:
+                        enemy.take_damage(b.damage)
+                        for _ in range(random.randint(4, 6)):
+                            particles_group.add(BloodParticle(enemy.rect.centerx, enemy.rect.centery))
+                            
+            for enemy in enemies_group:
+                if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
+                    if player.invulnerable_timer == 0:
+                        player.take_damage(enemy.damage)
+                        for _ in range(random.randint(3, 5)):
+                            particles_group.add(BloodParticle(player.rect.centerx, player.rect.centery))
+                    break
         
-        player.rect.clamp_ip(pygame.Rect(0, 0, WORLD_WIDTH, WORLD_HEIGHT))
-        player.x = float(player.rect.centerx)
-        player.y = float(player.rect.centery)
+            if player.hp <= 0:
+                video_file = os.path.join("assets", "video", "game_over.mp4")
+                play_game_over_video(screen, video_file)
+                pygame.quit()
+                ctypes.windll.user32.MessageBoxW(0, "ПАДИ НИЦ!!! СКЛОНИСЬ СМЕРД!!!", "Казуал: поражение", 0x10)
+                sys.exit()
         
-        offset_x = player.rect.centerx - SCREEN_WIDTH // 2
-        offset_y = player.rect.centery - SCREEN_HEIGHT // 2
-        
-        wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
-        enemies_group.update(player)
-        particles_group.update()
-        
-        hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, True)
-        for enemy, hit_bullets in hits.items():
-            if not enemy.is_dead:
-                for b in hit_bullets:
-                    enemy.take_damage(b.damage)
-                    for _ in range(random.randint(4, 6)):
-                        particles_group.add(BloodParticle(enemy.rect.centerx, enemy.rect.centery))
-                        
-        for enemy in enemies_group:
-            if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
-                if player.invulnerable_timer == 0:
-                    player.take_damage(enemy.damage)
-                    for _ in range(random.randint(3, 5)):
-                        particles_group.add(BloodParticle(player.rect.centerx, player.rect.centery))
-                break
-        
-        if player.hp <= 0:
-            video_file = os.path.join("assets", "video", "game_over.mp4")
-            play_game_over_video(screen, video_file)
-            pygame.quit()
-            ctypes.windll.user32.MessageBoxW(0, "ПАДИ НИЦ!!! СКЛОНИСЬ СМЕРД!!!", "Казуал: поражение", 0x10)
-            sys.exit()
-        
-        if player.shake_timer > 0:
-            offset_x += random.randint(-2, 2)
-            offset_y += random.randint(-2, 2)
+            if player.shake_timer > 0:
+                offset_x += random.randint(-2, 2)
+                offset_y += random.randint(-2, 2)
+        else:
+            offset_x = player.rect.centerx - SCREEN_WIDTH // 2
+            offset_y = player.rect.centery - SCREEN_HEIGHT // 2
         
         screen.fill((30, 30, 30))
         map_manager.draw(screen, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
@@ -213,10 +239,13 @@ def main():
         ui.draw(screen, player)
         ui.draw_wave_info(screen, wave_manager)
         
-        mouse_pos = pygame.mouse.get_pos()
-        crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
-        screen.blit(crosshair_img, crosshair_rect)
-        
+        if paused:
+            pause_buttons = ui.draw_pause_menu(screen)
+        else:
+            mouse_pos = pygame.mouse.get_pos()
+            crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
+            screen.blit(crosshair_img, crosshair_rect)
+            
         pygame.display.flip()
         
     pygame.quit()
