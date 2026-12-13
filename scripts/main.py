@@ -4,19 +4,13 @@ import sys
 import random
 import cv2
 import ctypes
+import json
 
 from player import Player
 from weapon import BloodParticle
 from ui import MapManager, UI
 from wave_manager import WaveManager
-
-def on_pause_settings():
-    # TODO: открыть экран настроек
-    print("Нажата кнопка Настройки")
-    
-def on_pause_main_menu():
-    # TODO: перейти в главное меню и сбросить/сохранить состояние игры
-    print("Нажата кнопка В меню")
+from enemy import Enemy
 
 def play_game_over_video(screen, video_path):
     if not os.path.exists(video_path):
@@ -65,11 +59,53 @@ def play_game_over_video(screen, video_path):
 def main():
     pygame.init()
     
+    music_volume = 0.5
+    sfx_volume = 1.0
+    fullscreen = True
+    
+    settings_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+    
+    def clamp01(val, default):
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return max(0.0, min(1.0, float(val)))
+        return default
+
+    def load_settings():
+        nonlocal music_volume, sfx_volume, fullscreen
+        if not os.path.exists(settings_path):
+            return
+        try:
+            with open(settings_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                music_volume = clamp01(data.get("music_volume"), 0.5)
+                sfx_volume = clamp01(data.get("sfx_volume"), 1.0)
+                if isinstance(data.get("fullscreen"), bool):
+                    fullscreen = data["fullscreen"]
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
+    def save_settings():
+        payload = {
+            "music_volume": round(music_volume, 4),
+            "sfx_volume": round(sfx_volume, 4),
+            "fullscreen": bool(fullscreen),
+        }
+        try:
+            with open(settings_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2, ensure_ascii=False)
+        except OSError:
+            pass
+
+    load_settings()
+    
     SCREEN_WIDTH = 1440
     SCREEN_HEIGHT = 810
+    mode_flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
     pygame.display.set_caption("Auro Farming: The Game")
-    pygame.mouse.set_visible(False)
+    
+    pygame.mouse.set_visible(True)
     clock = pygame.time.Clock()
     FPS = 60
     
@@ -94,23 +130,51 @@ def main():
     ]
     random.shuffle(playlist)
     current_track_index = 0
+    
+    game_state = "menu"
+    paused = False
+    settings_open = False
+    settings_return_to = "menu"
+    active_slider = None
+    
+    def get_target_music_volume():
+        if game_state == "playing" and paused:
+            return music_volume * 0.25
+        return music_volume
+    
+    def apply_music_volume():
+        pygame.mixer.music.set_volume(get_target_music_volume())
 
     def play_next_track():
         nonlocal current_track_index
         if not playlist:
             return
-        if current_track_index >= len(playlist):
-            random.shuffle(playlist)
-            current_track_index = 0
+        for _ in range(len(playlist)):
+            if current_track_index >= len(playlist):
+                random.shuffle(playlist)
+                current_track_index = 0
         
-        track_path = playlist[current_track_index]
-        if os.path.exists(track_path):
-            pygame.mixer.music.load(track_path)
-            pygame.mixer.music.set_volume(0.4)
-            pygame.mixer.music.play()
+            track_path = playlist[current_track_index]
             current_track_index += 1
+            
+            if os.path.exists(track_path):
+                try:
+                    pygame.mixer.music.load(track_path)
+                    apply_music_volume()
+                    pygame.mixer.music.play()
+                    return
+                except pygame.error:
+                    pass
+                
+    def set_paused(value):
+        nonlocal paused
+        paused = value
+        pygame.mouse.set_visible(paused)
+        apply_music_volume()
+                
+    def stop_gameplay_music():
+        pygame.mixer.music.stop()
 
-    play_next_track()
     pygame.mixer.music.set_endevent(pygame.USEREVENT)
     
     WORLD_WIDTH = 2500
@@ -126,13 +190,104 @@ def main():
     
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
     ui = UI(SCREEN_WIDTH, SCREEN_HEIGHT)
+    ui.resize(*screen.get_size())
     wave_manager = WaveManager()
+    
+    base_shoot_vol = player.shoot_sound.get_volume() if player.shoot_sound else 0.1
+    base_spawn_vol = wave_manager.spawn_sound.get_volume() if wave_manager.spawn_sound else 0.2
+    base_clear_vol = wave_manager.wave_clear_sound.get_volume() if wave_manager.wave_clear_sound else 0.5
+    Enemy(0, 0, "enemy 1").kill()
+    base_death_vol = Enemy.death_sound.get_volume() if Enemy.death_sound else 0.5
+    
+    def apply_sfx_volume():
+        if player.shoot_sound:
+            player.shoot_sound.set_volume(base_shoot_vol * sfx_volume)
+        if wave_manager.spawn_sound:
+            wave_manager.spawn_sound.set_volume(base_spawn_vol * sfx_volume)
+        if wave_manager.wave_clear_sound:
+            wave_manager.wave_clear_sound.set_volume(base_clear_vol * sfx_volume)
+        if Enemy.death_sound:
+            Enemy.death_sound.set_volume(base_death_vol * sfx_volume)
+            
+    apply_music_volume()        
+    apply_sfx_volume()
+    
+    def toggle_fullscreen():
+        nonlocal fullscreen, screen
+        fullscreen = not fullscreen
+        if fullscreen:
+            screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
+        else:
+            screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
+        w, h = screen.get_size()
+        ui.resize(w, h)
+        save_settings()
+
+    def reset_run_state():
+        nonlocal player, wave_manager
+        all_sprites.empty()
+        bullets_group.empty()
+        enemies_group.empty()
+        particles_group.empty()
+
+        player = Player(1250, 1250)
+        all_sprites.add(player)
+        wave_manager = WaveManager()
+        apply_sfx_volume()
+
+    def start_new_run():
+        nonlocal game_state, paused, settings_open
+        reset_run_state()
+        paused = False
+        settings_open = False
+        game_state = "playing"
+        pygame.mouse.set_visible(False)
+        play_next_track()
+
+    def return_to_main_menu():
+        nonlocal game_state, paused, settings_open
+        paused = False
+        settings_open = False
+        game_state = "menu"
+        reset_run_state()
+        stop_gameplay_music()
+        pygame.mouse.set_visible(True)
+
+    def open_settings(return_target):
+        nonlocal settings_open, settings_return_to, active_slider
+        settings_return_to = return_target
+        settings_open = True
+        active_slider = None
+        pygame.mouse.set_visible(True)
+
+    def close_settings():
+        nonlocal settings_open, active_slider
+        settings_open = False
+        active_slider = None
+        save_settings()
+        if game_state == "playing" and not paused:
+            pygame.mouse.set_visible(False)
+        else:
+            pygame.mouse.set_visible(True)
+
+    def update_slider_from_pos(slider_key, track_rect, mouse_x):
+        nonlocal music_volume, sfx_volume
+        ratio = (mouse_x - track_rect.x) / max(1, track_rect.width)
+        ratio = max(0.0, min(1.0, ratio))
+        if slider_key == "music":
+            music_volume = ratio
+            apply_music_volume()
+        elif slider_key == "sfx":
+            sfx_volume = ratio
+            apply_sfx_volume()
+        save_settings()
     
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
     
-    paused = False
+    menu_buttons = {}
     pause_buttons = {}
+    settings_controls = {}
     
     running = True
     while running:
@@ -140,26 +295,73 @@ def main():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    paused = not paused
-                    pygame.mouse.set_visible(paused)
-                elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
-                    wave_manager.start_next_wave()
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
-                pos = event.pos
-                if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
-                    paused = False
-                    pygame.mouse.set_visible(False)
-                elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
-                    on_pause_settings()
-                elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
-                    on_pause_main_menu()
-            if event.type == pygame.USEREVENT:
+            if event.type == pygame.USEREVENT and game_state == "playing":
                 play_next_track()
+
+            if settings_open:
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                    close_settings()
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    pos = event.pos
+                    music_ctrl = settings_controls.get("music")
+                    sfx_ctrl = settings_controls.get("sfx")
+                    if music_ctrl and music_ctrl["hit"].collidepoint(pos):
+                        active_slider = "music"
+                        update_slider_from_pos("music", music_ctrl["track"], pos[0])
+                    elif sfx_ctrl and sfx_ctrl["hit"].collidepoint(pos):
+                        active_slider = "sfx"
+                        update_slider_from_pos("sfx", sfx_ctrl["track"], pos[0])
+                    elif settings_controls.get("fullscreen") and settings_controls["fullscreen"].collidepoint(pos):
+                        toggle_fullscreen()
+                    elif settings_controls.get("back") and settings_controls["back"].collidepoint(pos):
+                        close_settings()
+                elif event.type == pygame.MOUSEBUTTONUP and event.button == 1:
+                    active_slider = None
+                elif event.type == pygame.MOUSEMOTION and active_slider:
+                    ctrl = settings_controls.get(active_slider)
+                    if ctrl:
+                        update_slider_from_pos(active_slider, ctrl["track"], event.pos[0])
+                continue
+
+            if game_state == "menu":
+                if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+                    start_new_run()
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    pos = event.pos
+                    if menu_buttons.get("play") and menu_buttons["play"].collidepoint(pos):
+                        start_new_run()
+                    elif menu_buttons.get("settings") and menu_buttons["settings"].collidepoint(pos):
+                        open_settings("menu")
+                    elif menu_buttons.get("quit") and menu_buttons["quit"].collidepoint(pos):
+                        running = False
+
+            elif game_state == "playing":
+                if event.type == pygame.KEYDOWN:
+                    if event.key == pygame.K_ESCAPE:
+                        set_paused(not paused)
+                    elif not paused and event.key == pygame.K_SPACE and wave_manager.between_waves:
+                        wave_manager.start_next_wave()
+                elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1 and paused:
+                    pos = event.pos
+                    if pause_buttons.get("resume") and pause_buttons["resume"].collidepoint(pos):
+                        set_paused(False)
+                    elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
+                        open_settings("playing")
+                    elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
+                        return_to_main_menu()
+
+        if game_state == "menu":
+            pygame.mouse.set_visible(True)
+            menu_buttons = ui.draw_main_menu(screen)
+            if settings_open:
+                settings_controls = ui.draw_settings_menu(
+                    screen, music_volume, sfx_volume, fullscreen, active_slider
+                )
+            pygame.display.flip()
+            continue
                 
-        if not paused:
-            
+        if not paused and not settings_open:
+            pygame.mouse.set_visible(False)
             player.update(bullets_group)
             bullets_group.update()
             
@@ -201,6 +403,7 @@ def main():
                 offset_x += random.randint(-2, 2)
                 offset_y += random.randint(-2, 2)
         else:
+            pygame.mouse.set_visible(True)
             offset_x = player.rect.centerx - SCREEN_WIDTH // 2
             offset_y = player.rect.centery - SCREEN_HEIGHT // 2
         
@@ -239,7 +442,11 @@ def main():
         ui.draw(screen, player)
         ui.draw_wave_info(screen, wave_manager)
         
-        if paused:
+        if settings_open:
+            settings_controls = ui.draw_settings_menu(
+                screen, music_volume, sfx_volume, fullscreen, active_slider
+            )
+        elif paused:
             pause_buttons = ui.draw_pause_menu(screen)
         else:
             mouse_pos = pygame.mouse.get_pos()

@@ -316,3 +316,83 @@ class UI:
             surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
 
         return rects
+    
+    def resize(self, width, height):
+        self.width = width
+        self.height = height
+        
+    def draw_settings_menu(self, surface, music_vol, sfx_vol, fullscreen, active_slider=None):
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((12, 12, 18, 215))
+        surface.blit(overlay, (0, 0))
+        
+        panel_w, panel_h = 620, 440
+        panel_rect = pygame.Rect(
+            (self.width - panel_w) // 2,
+            (self.height - panel_h) // 2,
+            panel_w,
+            panel_h,
+        )
+        pygame.draw.rect(surface, (28, 28, 36), panel_rect, border_radius=12)
+        pygame.draw.rect(surface, (115, 115, 138), panel_rect, width=3, border_radius=12)
+
+        title_surf = self.font_bold.render("НАСТРОЙКИ", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(midtop=(panel_rect.centerx, panel_rect.top + 22))
+        surface.blit(title_surf, title_rect)
+
+        mouse_pos = pygame.mouse.get_pos()
+        controls = {}
+        
+        def draw_slider(key, label, value, y_pos):
+            label_surf = self.font.render(f"{label}: {int(round(value * 100))}%", True, (240, 240, 245))
+            surface.blit(label_surf, (panel_rect.left + 50, y_pos))
+            
+            bar_x = panel_rect.left + 50
+            bar_y = y_pos + 36
+            bar_w = panel_w - 100
+            bar_h = 14
+            track_rect = pygame.Rect(bar_x, bar_y, bar_w, bar_h)
+            
+            pygame.draw.rect(surface, (52, 52, 66), track_rect, border_radius=7)
+            fill_w = max(0, min(bar_w, int(bar_w * value)))
+            fill_rect = pygame.Rect(bar_x, bar_y, fill_w, bar_h)
+            pygame.draw.rect(surface, (255, 215, 0), fill_rect, border_radius=7)
+
+            knob_x = bar_x + fill_w
+            knob_rect = pygame.Rect(knob_x - 10, bar_y - 6, 20, bar_h + 12)
+            is_active = (active_slider == key) or knob_rect.collidepoint(mouse_pos) or track_rect.collidepoint(mouse_pos)
+            pygame.draw.rect(
+                surface,
+                (255, 240, 150) if is_active else (210, 210, 225),
+                knob_rect,
+                border_radius=6,
+            )
+            
+            hit_rect = pygame.Rect(bar_x - 10, bar_y - 12, bar_w + 20, bar_h + 24)
+            controls[key] = {"hit": hit_rect, "track": track_rect}
+            
+        draw_slider("music", "Громкость музыки", music_vol, title_rect.bottom + 24)
+        draw_slider("sfx", "Громкость звуков", sfx_vol, title_rect.bottom + 104)
+        
+        fs_y = title_rect.bottom + 196
+        fs_label = self.font.render("Режим экрана", True, (240, 240, 245))
+        surface.blit(fs_label, (panel_rect.left + 50, fs_y + 8))
+        
+        fs_rect = pygame.Rect(panel_rect.right - 270, fs_y, 220, 44)
+        controls["fullscreen"] = fs_rect
+        fs_hover = fs_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(surface, (75, 75, 95) if fs_hover else (48, 48, 60), fs_rect, border_radius=8)
+        pygame.draw.rect(surface, (255, 215, 0) if fs_hover else (120, 120, 140), fs_rect, width=2, border_radius=8)
+        fs_text = "Полный экран" if fullscreen else "Оконный"
+        fs_txt_surf = self.font.render(fs_text, True, (245, 245, 245))
+        surface.blit(fs_txt_surf, fs_txt_surf.get_rect(center=fs_rect.center))
+        
+        back_rect = pygame.Rect(panel_rect.centerx - 150, panel_rect.bottom - 72, 300, 48)
+        controls["back"] = back_rect
+        back_hover = back_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(surface, (75, 75, 95) if back_hover else (48, 48, 60), back_rect, border_radius=8)
+        pygame.draw.rect(surface, (255, 215, 0) if back_hover else (120, 120, 140), back_rect, width=2, border_radius=8)
+        back_txt = self.font.render("Назад", True, (245, 245, 245))
+        surface.blit(back_txt, back_txt.get_rect(center=back_rect.center))
+
+        return controls
