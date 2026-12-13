@@ -114,6 +114,7 @@ class UI:
         font_path = os.path.join("assets", "font", "BoldPixels.ttf")
         
         if os.path.exists(font_path):
+            self.font_small = pygame.font.Font(font_path, 20)
             self.font = pygame.font.Font(font_path, 26)
             self.font_bold = pygame.font.Font(font_path, 34)
         else:
@@ -737,11 +738,14 @@ class UI:
         card_y = (h - card_h) // 2 + 20
 
         card_rects = []
+        hovered_upgrade = None
 
         for idx, upg in enumerate(upgrades):
             cx = start_x + idx * (card_w + gap)
             rect = pygame.Rect(cx, card_y, card_w, card_h)
             is_hovered = rect.collidepoint(mouse_pos)
+            if is_hovered:
+                hovered_upgrade = upg
             card_rects.append((rect, upg))
 
             meta = RARITY_META.get(upg.rarity, RARITY_META["common"])
@@ -800,4 +804,5 @@ class UI:
             hint_surf = font_small.render(f"[{idx + 1}] Выбрать", True, hint_color)
             screen.blit(hint_surf, hint_surf.get_rect(centerx=rect.centerx, bottom=rect.bottom - 14))
 
+        upgrade_manager.update_hover_sound(hovered_upgrade, loop=True)
         return card_rects
