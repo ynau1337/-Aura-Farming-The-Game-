@@ -27,6 +27,7 @@ class Player(pygame.sprite.Sprite):
         self.speed = 4.0
         self.damage = 0.5
         self.fire_rate = 15
+        self.bullet_pierce = 0
         
         self.is_moving = False
         self.anim_index = 0
@@ -234,7 +235,13 @@ class Player(pygame.sprite.Sprite):
         spawn_x = self.rect.centerx + math.cos(self.weapon_angle) * muzzle_distance
         spawn_y = self.rect.centery + math.sin(self.weapon_angle) * muzzle_distance
 
-        bullet = Bullet(spawn_x, spawn_y, self.weapon_angle, damage=self.damage)
+        bullet = Bullet(
+            spawn_x,
+            spawn_y,
+            self.weapon_angle,
+            damage=self.damage,
+            pierce=getattr(self, "bullet_pierce", 0),
+        )
         bullets_group.add(bullet)
         
         if self.shoot_sound:

@@ -82,15 +82,11 @@ class Upgrade:
 
 def build_default_upgrades():
     return [
-        Upgrade(
-            upgrade_id="test_epic_overclock",
-            name="Тест: Переразгон",
-            rarity="epic",
-            stat_text="+3 урон, +1 скорострельность",
-            description="Тестовое эпическое улучшение с мощным бустом.",
-#            icon="upg_epic.png",
-            stat_changes={"damage": 3, "fire_rate": 1},
-        ),
+    # Обычные:
+    
+    
+    # Редкие:
+
         
     # Эпические:
         # 1
@@ -98,12 +94,24 @@ def build_default_upgrades():
             upgrade_id="epic_sandevistan",
             name="Сандевистан",
             rarity="epic",
-            stat_text="Бесконечные рывки [SHIFT]",
+            stat_text="Бесконечные рывки [SHIFT] | меняет музыку",
             description="Имплант ускорения рефлексов: рывки больше не тратят заряды и доступны без ограничений. ЭТО БАЗОВЫЙ ИМПЛАНТ!",
             hover_sound="epic_sandevistan.m4a", 
             music="epic_sandevistan_music.ogg",
             icon="epic_sandevistan.jpg",
             effect_fn=lambda player, ctx: setattr(player, "infinite_dashes", True),
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="epic_upside_down",
+            name="Портал в Изнанку",
+            rarity="epic",
+            stat_text="Пробитие 5 врагов одной пулей | меняет музыку",
+            description="Разлом Изнанки пронзает реальность: пули летят сквозь врагов, не останавливаясь на первом.",
+            hover_sound="epic_upside_down.m4a",
+            music="epic_upside_down_music.ogg",
+            icon="epic_upside_down.jpg",
+            stat_changes={"bullet_pierce": 5},
         ),
         
         
