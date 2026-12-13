@@ -643,13 +643,20 @@ def main():
             enemies_group.update(player)
             particles_group.update()
             
-            hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, True)
+            hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, False)
             for enemy, hit_bullets in hits.items():
                 if not enemy.is_dead:
                     for b in hit_bullets:
+                        if enemy in b.hit_enemies:
+                            continue
+                        b.hit_enemies.add(enemy)
                         enemy.take_damage(b.damage)
                         for _ in range(random.randint(4, 6)):
                             particles_group.add(BloodParticle(enemy.rect.centerx, enemy.rect.centery))
+                        if getattr(b, "pierce_left", 0) > 0:
+                            b.pierce_left -= 1
+                        else:
+                            b.kill()
                             
             for enemy in enemies_group:
                 if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
