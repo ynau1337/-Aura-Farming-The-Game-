@@ -140,6 +140,42 @@ class UI:
             "fire_rate": load_icon("icon_fire.png")
         }
         
+        ui_sound_dir = os.path.join("assets", "sound", "ui")
+
+        def load_ui_sound(filename, default_vol):
+            path = os.path.join(ui_sound_dir, filename)
+            if os.path.exists(path):
+                try:
+                    snd = pygame.mixer.Sound(path)
+                    snd.set_volume(default_vol)
+                    return snd
+                except pygame.error:
+                    pass
+            return None
+
+        self.base_ui_volumes = {
+            "hover": 0.25,
+            "click": 0.65,
+            "back": 0.65,
+            "quit": 0.7,
+        }
+        self.sounds = {
+            "hover": load_ui_sound("hover.wav", self.base_ui_volumes["hover"]),
+            "click": load_ui_sound("click.wav", self.base_ui_volumes["click"]),
+            "back": load_ui_sound("back_to_menu.wav", self.base_ui_volumes["back"]),
+            "quit": load_ui_sound("quit_game.wav", self.base_ui_volumes["quit"]),
+        }
+        
+    def set_sfx_volume(self, sfx_vol):
+            for key, snd in self.sounds.items():
+                if snd:
+                    snd.set_volume(self.base_ui_volumes[key] * sfx_vol)
+
+    def play_sound(self, key):
+            snd = self.sounds.get(key)
+            if snd:
+                snd.play()
+        
     def draw(self, surface, player):
         hp_text = f"HP: {player.hp} / {player.max_hp}"
         items = [
@@ -280,7 +316,7 @@ class UI:
         for y in range(0, self.height, grid_step):
             pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
             
-        title_surf = self.font_bold.render("AURO FARMING: THE GAME", True, (255, 215, 0))
+        title_surf = self.font_bold.render("AURA FARMING: THE GAME", True, (255, 215, 0))
         title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 140))
         surface.blit(title_surf, title_rect)
 
