@@ -40,6 +40,7 @@ class Player(pygame.sprite.Sprite):
         self.shake_timer = 0
         
         self.invulnerable_timer = 0
+        self.is_immortal = False
         
         self.dash_timer = 0
         self.dash_cooldown = 0
@@ -293,6 +294,8 @@ class Player(pygame.sprite.Sprite):
         surface.blit(rotated_weapon, weapon_rect.topleft)
         
     def take_damage(self, amount):
+        if getattr(self, "is_immortal", False):
+            return False
         if self.invulnerable_timer > 0 or self.dash_timer > 0:
             return
         
@@ -315,3 +318,8 @@ class Player(pygame.sprite.Sprite):
             self.damage += value
         elif stat == "fire_rate":
             self.fire_rate = max(2, self.fire_rate - value)
+            
+    def heal(self, amount):
+        if amount <= 0:
+            return
+        self.hp = min(self.max_hp, self.hp + amount)
