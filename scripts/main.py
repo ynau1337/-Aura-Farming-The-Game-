@@ -624,6 +624,12 @@ def main():
         border_rect = pygame.Rect(-offset_x, -offset_y, WORLD_WIDTH, WORLD_HEIGHT)
         pygame.draw.rect(screen, (200, 50, 50), border_rect, 4)
         
+        for ghost in getattr(player, "dash_afterimages", []):
+            gw, gh = ghost["surf"].get_size()
+            gx = ghost["x"] - gw / 2 - offset_x
+            gy = ghost["y"] - gh / 2 - offset_y
+            screen.blit(ghost["surf"], (gx, gy))
+        
         for sprite in all_sprites:
             screen_pos = sprite.rect.topleft - pygame.math.Vector2(offset_x, offset_y)
             screen.blit(sprite.image, screen_pos)
