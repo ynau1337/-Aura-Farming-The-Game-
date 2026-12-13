@@ -64,8 +64,8 @@ class WaveManager:
         else:
             self.wave_duration = 70.0
             self.spawn_interval = 0.4
-            self.active_pool = [Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6, Enemy7, Enemy8]
-            self.active_weights = [30.0, 30.0, 40.0]
+            self.active_pool = list(self.all_enemies)
+            self.active_weights = [1.0] * len(self.all_enemies)
             
     def update(self, dt, enemies_group, world_w, world_h, offset_x, offset_y, screen_w, screen_h):
         if not self.wave_active:
@@ -103,7 +103,13 @@ class WaveManager:
         x = max(50, min(x, world_w - 50))
         y = max(50, min(y, world_h - 50))
         
-        enemies_group.add(enemy_cls(x, y))
+        enemy = enemy_cls(x, y)
+        if self.current_wave >= 20:
+            hp_mult = 5.0
+            enemy.max_hp = enemy.max_hp * hp_mult
+            enemy.hp = enemy.hp * hp_mult
+
+        enemies_group.add(enemy)
         
         if self.spawn_sound:
             self.spawn_sound.play()
