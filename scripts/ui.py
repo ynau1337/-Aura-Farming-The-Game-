@@ -453,6 +453,32 @@ class UI:
                 if s_hover:
                     icon_rect.y -= 2
                 surface.blit(icon_surf, icon_rect)
+                
+        authors_title_surf = self.font.render("АВТОРЫ:", True, (255, 215, 0))
+        author1_surf = self.font.render("Егор Топычканов", True, (220, 224, 235))
+        author2_surf = self.font.render("Валентин Катаев", True, (220, 224, 235))
+
+        authors_lines = [authors_title_surf, author1_surf, author2_surf]
+        authors_pad_x = 14
+        authors_pad_y = 10
+        authors_gap_y = 4
+
+        authors_box_w = max(s.get_width() for s in authors_lines) + authors_pad_x * 2
+        authors_box_h = sum(s.get_height() for s in authors_lines) + authors_gap_y * (len(authors_lines) - 1) + authors_pad_y * 2
+
+        authors_x = 24
+        authors_y = self.height - 24 - authors_box_h
+        authors_rect = pygame.Rect(authors_x, authors_y, authors_box_w, authors_box_h)
+
+        authors_bg = pygame.Surface((authors_box_w, authors_box_h), pygame.SRCALPHA)
+        authors_bg.fill((22, 22, 30, 185))
+        surface.blit(authors_bg, authors_rect.topleft)
+        pygame.draw.rect(surface, (85, 85, 105), authors_rect, width=2, border_radius=8)
+
+        cur_ay = authors_rect.top + authors_pad_y
+        for line_surf in authors_lines:
+            surface.blit(line_surf, (authors_rect.left + authors_pad_x, cur_ay))
+            cur_ay += line_surf.get_height() + authors_gap_y
 
         return rects
     
