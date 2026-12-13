@@ -43,6 +43,7 @@ class Upgrade:
         stat_changes=None,
         effect_fn=None,
         unique=False,
+        roll_weight=1.0,
     ):
         self.id = upgrade_id
         self.name = name
@@ -55,6 +56,7 @@ class Upgrade:
         self.stat_changes = stat_changes or {}
         self.effect_fn = effect_fn
         self.unique = unique
+        self.roll_weight = float(roll_weight)
         
     def _apply_stats(self, player):
         for attr, delta in self.stat_changes.items():
@@ -76,33 +78,9 @@ class Upgrade:
         if callable(self.effect_fn):
             self.effect_fn(player, context)
 
-
-class StatUpgrade(Upgrade):
-    pass
-
-
-class MemeAudioUpgrade(Upgrade):
-    pass
-
-
-class GameBreakerUpgrade(Upgrade):
-    pass
-
-
-class ImmortalUpgrade(Upgrade):
-    def __init__(self, **kwargs):
-        kwargs["unique"] = True
-        super().__init__(**kwargs)
-
-    def apply(self, player, context=None):
-        super().apply(player, context)
-        player.is_immortal = True
-        player.invulnerable_timer = max(getattr(player, "invulnerable_timer", 0), 999999)
-
-
 def build_default_upgrades():
     return [
-        StatUpgrade(
+        Upgrade(
             upgrade_id="test_common_dmg",
             name="Тест: Урон",
             rarity="common",
@@ -111,7 +89,7 @@ def build_default_upgrades():
 #            icon="upg_dmg.png",
             stat_changes={"damage": 1},
         ),
-        StatUpgrade(
+        Upgrade(
             upgrade_id="test_rare_speed",
             name="Тест: Скорость",
             rarity="rare",
@@ -121,7 +99,7 @@ def build_default_upgrades():
             music="menu_bg2.ogg",
             stat_changes={"speed": 0.6},
         ),
-        GameBreakerUpgrade(
+        Upgrade(
             upgrade_id="test_epic_overclock",
             name="Тест: Переразгон",
             rarity="epic",
@@ -130,16 +108,15 @@ def build_default_upgrades():
 #            icon="upg_epic.png",
             stat_changes={"damage": 3, "fire_rate": 1},
         ),
-        ImmortalUpgrade(
+        Upgrade(
             upgrade_id="test_ultra_immortal",
             name="Тест: Неубиваемый",
             rarity="ultrarare",
             stat_text="Полная неуязвимость",
             description="Тестовое ультралегендарное улучшение неубиваемости.",
-#            icon="upg_ultra.png",
+#            icon="",
         ),
     ]
-
 
 class UpgradeManager:
     HEAL_ON_PICK = 3
@@ -183,15 +160,16 @@ class UpgradeManager:
         second = random.choices(remaining, weights=rem_weights, k=1)[0]
         return [first, second]
 
-    def get_icon(self, upgrade, size=(72, 72)):
+    def get_icon(self, upgrade, size=(96, 96)):
         key = (upgrade.icon, size)
         if key in self._icon_cache:
             return self._icon_cache[key]
 
-        surf = pygame.Surface(size, pygame.SRCALPHA)
+        w, h = size
         meta = RARITY_META.get(upgrade.rarity, RARITY_META["common"])
-        pygame.draw.rect(surf, (38, 40, 50, 220), surf.get_rect(), border_radius=10)
-        pygame.draw.rect(surf, meta["border"], surf.get_rect(), width=2, border_radius=10)
+
+        surf = pygame.Surface(size, pygame.SRCALPHA)
+        pygame.draw.rect(surf, (38, 40, 50, 230), surf.get_rect(), border_radius=12)
 
         if upgrade.icon:
             candidate_paths = [
@@ -202,11 +180,20 @@ class UpgradeManager:
                 if os.path.exists(path):
                     try:
                         img = pygame.image.load(path).convert_alpha()
-                        surf = pygame.transform.scale(img, size)
+                        scaled = pygame.transform.smoothscale(img, size)
+
+                        mask = pygame.Surface(size, pygame.SRCALPHA)
+                        pygame.draw.rect(mask, (255, 255, 255, 255), mask.get_rect(), border_radius=12)
+
+                        masked_img = pygame.Surface(size, pygame.SRCALPHA)
+                        masked_img.blit(scaled, (0, 0))
+                        masked_img.blit(mask, (0, 0), special_flags=pygame.BLEND_RGBA_MIN)
+                        surf = masked_img
                         break
                     except pygame.error:
                         pass
 
+        pygame.draw.rect(surf, meta["border"], surf.get_rect(), width=2, border_radius=12)
         self._icon_cache[key] = surf
         return surf
 
