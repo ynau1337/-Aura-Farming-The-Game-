@@ -25,7 +25,7 @@ class Player(pygame.sprite.Sprite):
         self.max_hp = 10
         self.hp = self.max_hp
         self.speed = 4.0
-        self.damage = 1
+        self.damage = 0.5
         self.fire_rate = 15
         
         self.is_moving = False
@@ -40,11 +40,26 @@ class Player(pygame.sprite.Sprite):
         self.shake_timer = 0
         
         self.invulnerable_timer = 0
+        self.is_immortal = False
+        
+        self.dash_timer = 0
+        self.dash_cooldown = 0
+        self.dash_duration = 14
+        self.dash_cooldown_max = 45
+        self.dash_speed = 18.5
+        self.dash_dx = 0.0
+        self.dash_dy = 0.0
+        
+        self.max_dashes_per_wave = 2
+        self.dashes_left = self.max_dashes_per_wave
+        self.prev_shift_pressed = False
+        
+        self.dash_afterimages = []
         
         sound_path = os.path.join("assets", "sound", "shoot.mp3")
         try:
             self.shoot_sound = pygame.mixer.Sound(sound_path)
-            self.shoot_sound.set_volume(0.1)
+            self.shoot_sound.set_volume(0.15)
         except (pygame.error, FileNotFoundError):
             self.shoot_sound = None
         
@@ -131,18 +146,6 @@ class Player(pygame.sprite.Sprite):
             if dx != 0 and dy != 0:
                 dx *= 0.7071
                 dy *= 0.7071
-        else:
-            self.is_moving = False
-            
-        self.x += dx * self.speed
-        self.y += dy * self.speed
-        
-        half_w = self.rect.width // 2
-        half_h = self.rect.height // 2
-        self.x = max(half_w, min(self.x, 2500 - half_w))
-        self.y = max(half_h, min(self.y, 2500 - half_h))
-        
-        self.rect.center = (round(self.x), round(self.y))
             
         screen_w, screen_h = pygame.display.get_surface().get_size()
         screen_center_x = screen_w // 2
@@ -157,6 +160,56 @@ class Player(pygame.sprite.Sprite):
         
         if self.invulnerable_timer > 0:
             self.invulnerable_timer -= 1
+            
+        shift_pressed = keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]
+        shift_just_pressed = shift_pressed and not self.prev_shift_pressed
+        self.prev_shift_pressed = shift_pressed
+
+        if shift_just_pressed and self.dashes_left > 0 and self.dash_timer == 0:
+            self.dashes_left -= 1
+            self.dash_timer = self.dash_duration
+            if dx != 0.0 or dy != 0.0:
+                self.dash_dx = dx
+                self.dash_dy = dy
+            else:
+                self.dash_dx = math.cos(self.weapon_angle)
+                self.dash_dy = math.sin(self.weapon_angle)
+            self.invulnerable_timer = max(self.invulnerable_timer, self.dash_duration + 4)
+            
+        if self.dash_timer > 0:
+            self.dash_timer -= 1
+            self.is_moving = True
+            self.x += self.dash_dx * self.dash_speed
+            self.y += self.dash_dy * self.dash_speed
+            
+            if self.dash_timer % 2 == 0 and self.image is not None:
+                ghost = self.image.copy()
+                ghost.set_alpha(135)
+                self.dash_afterimages.append({
+                    "surf": ghost,
+                    "x": self.x,
+                    "y": self.y,
+                    "alpha": 135.0,
+                })
+        else:
+            self.is_moving = (dx != 0.0 or dy != 0.0)
+            self.x += dx * self.speed
+            self.y += dy * self.speed
+            
+        updated_ghosts = []
+        for ghost in self.dash_afterimages:
+            ghost["alpha"] -= 18.0
+            if ghost["alpha"] > 0:
+                ghost["surf"].set_alpha(int(ghost["alpha"]))
+                updated_ghosts.append(ghost)
+        self.dash_afterimages = updated_ghosts
+        
+        half_w = self.rect.width // 2
+        half_h = self.rect.height // 2
+        self.x = max(half_w, min(self.x, 2500 - half_w))
+        self.y = max(half_h, min(self.y, 2500 - half_h))
+        
+        self.rect.center = (round(self.x), round(self.y))
         
         self.animate()
              
@@ -174,7 +227,7 @@ class Player(pygame.sprite.Sprite):
         self.animate_weapon()
         
     def shoot(self, bullets_group):
-        muzzle_distance = 45
+        muzzle_distance = 90
         spawn_x = self.rect.centerx + math.cos(self.weapon_angle) * muzzle_distance
         spawn_y = self.rect.centery + math.sin(self.weapon_angle) * muzzle_distance
 
@@ -211,11 +264,13 @@ class Player(pygame.sprite.Sprite):
             self.anim_timer = now
             self.anim_index = (self.anim_index + 1) % len(current_frames)
         
-        frame = current_frames[self.anim_index]
+        frame = current_frames[self.anim_index].copy()
         if self.facing_left:
             frame = pygame.transform.flip(frame, True, False)
             
-        if self.invulnerable_timer > 0 and (self.invulnerable_timer // 5) % 2 == 0:
+        if self.dash_timer > 0:
+            frame.set_alpha(165)
+        elif self.invulnerable_timer > 0 and (self.invulnerable_timer // 5) % 2 == 0:
             frame.set_alpha(110)
         else:
             frame.set_alpha(255)
@@ -239,7 +294,9 @@ class Player(pygame.sprite.Sprite):
         surface.blit(rotated_weapon, weapon_rect.topleft)
         
     def take_damage(self, amount):
-        if self.invulnerable_timer > 0:
+        if getattr(self, "is_immortal", False):
+            return False
+        if self.invulnerable_timer > 0 or self.dash_timer > 0:
             return
         
         self.hp = max(0, self.hp - amount)
@@ -247,6 +304,9 @@ class Player(pygame.sprite.Sprite):
         
     def heal(self, amount):
         self.hp = min(self.max_hp, self.hp + amount)
+        
+    def reset_wave_dashes(self):
+        self.dashes_left = self.max_dashes_per_wave
         
     def apply_upgrade(self, stat, value):
         if stat == "max_hp":
@@ -258,3 +318,8 @@ class Player(pygame.sprite.Sprite):
             self.damage += value
         elif stat == "fire_rate":
             self.fire_rate = max(2, self.fire_rate - value)
+            
+    def heal(self, amount):
+        if amount <= 0:
+            return
+        self.hp = min(self.max_hp, self.hp + amount)

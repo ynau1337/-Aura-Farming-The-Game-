@@ -197,3 +197,122 @@ class UI:
             win_surf = self.font_bold.render("ПОБЕДА! Все 20 волн пройдены!", True, (255, 215, 0))
             win_rect = win_surf.get_rect(center=(self.width // 2, self.height // 2))
             surface.blit(win_surf, win_rect)
+            
+    def draw_pause_menu(self, surface, status_none=""):
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 165))
+        surface.blit(overlay, (0, 0))
+        
+        panel_w, panel_h = 480, 300
+        panel_rect = pygame.Rect(
+            (self.width - panel_w) // 2,
+            (self.height - panel_h) // 2,
+            panel_w,
+            panel_h,
+        )
+        pygame.draw.rect(surface, (28, 28, 34), panel_rect, border_radius=12)
+        pygame.draw.rect(surface, (110, 110, 130), panel_rect, width=3, border_radius=12)
+        
+        title_surf = self.font_bold.render("ПАУЗА", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(midtop=(panel_rect.centerx, panel_rect.top + 24))
+        surface.blit(title_surf, title_rect)
+        
+        mouse_pos = pygame.mouse.get_pos()
+        rects = {}
+        
+        resume_rect = pygame.Rect(panel_rect.centerx - 170, title_rect.bottom + 28, 340, 50)
+        rects["resume"] = resume_rect
+        hovered = resume_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(
+            surface,
+            (75, 75, 95) if hovered else (48, 48, 60),
+            resume_rect,
+            border_radius=8,
+        )
+        pygame.draw.rect(
+            surface,
+            (255, 215, 0) if hovered else (120, 120, 140),
+            resume_rect,
+            width=2,
+            border_radius=8,
+        )
+        resume_txt = self.font.render("Продолжить", True, (245, 245, 245))
+        surface.blit(resume_txt, resume_txt.get_rect(center=resume_rect.center))
+        
+        bottom_y = resume_rect.bottom + 24
+        btn_w, btn_h = 160, 48
+        gap = 20
+        left_x = panel_rect.centerx - btn_w - gap // 2
+        right_x = panel_rect.centerx + gap // 2
+
+        bottom_buttons = [
+            ("settings", "Настройки", pygame.Rect(left_x, bottom_y, btn_w, btn_h)),
+            ("menu", "В меню", pygame.Rect(right_x, bottom_y, btn_w, btn_h)),
+        ]
+
+        for key, label, rect in bottom_buttons:
+            rects[key] = rect
+            hovered = rect.collidepoint(mouse_pos)
+            pygame.draw.rect(
+                surface,
+                (75, 75, 95) if hovered else (48, 48, 60),
+                rect,
+                border_radius=8,
+            )
+            pygame.draw.rect(
+                surface,
+                (255, 215, 0) if hovered else (120, 120, 140),
+                rect,
+                width=2,
+                border_radius=8,
+            )
+            txt = self.font.render(label, True, (245, 245, 245))
+            surface.blit(txt, txt.get_rect(center=rect.center))
+
+        return rects
+    
+    def draw_main_menu(self, surface):
+        surface.fill((18, 18, 24))
+        
+        grid_step = 80
+        for x in range(0, self.width, grid_step):
+            pygame.draw.line(surface, (28, 34, 32), (x, 0), (x, self.height))
+        for y in range(0, self.height, grid_step):
+            pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
+            
+        title_surf = self.font_bold.render("AURO FARMING: THE GAME", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 140))
+        surface.blit(title_surf, title_rect)
+
+        subtitle_surf = self.font.render("ARENA SURVIVAL", True, (150, 155, 170))
+        subtitle_rect = subtitle_surf.get_rect(center=(self.width // 2, title_rect.bottom + 24))
+        surface.blit(subtitle_surf, subtitle_rect)
+        
+        mouse_pos = pygame.mouse.get_pos()
+        btn_w, btn_h = 340, 54
+        btn_x = self.width // 2 - btn_w // 2
+        start_y = subtitle_rect.bottom + 42
+        gap = 16
+
+        buttons = [
+            ("play", "Играть"),
+            ("settings", "Настройки"),
+            ("quit", "Выход"),
+        ]
+        
+        rects = {}
+        for idx, (key, label) in enumerate(buttons):
+            rect = pygame.Rect(btn_x, start_y + idx * (btn_h + gap), btn_w, btn_h)
+            rects[key] = rect
+            hovered = rect.collidepoint(mouse_pos)
+
+            bg_color = (82, 72, 36) if (key == "play" and hovered) else ((75, 75, 95) if hovered else (42, 42, 54))
+            border_color = (255, 215, 0) if hovered else (115, 115, 135)
+
+            pygame.draw.rect(surface, bg_color, rect, border_radius=8)
+            pygame.draw.rect(surface, border_color, rect, width=2, border_radius=8)
+
+            txt_surf = self.font.render(label, True, (245, 245, 245))
+            surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+
+        return rects
