@@ -307,7 +307,7 @@ class UI:
 
         return rects
     
-    def draw_main_menu(self, surface):
+    def draw_main_menu(self, surface, selected_menu_track=0):
         surface.fill((18, 18, 24))
         
         grid_step = 80
@@ -317,17 +317,61 @@ class UI:
             pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
             
         title_surf = self.font_bold.render("AURA FARMING: THE GAME", True, (255, 215, 0))
-        title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 140))
+        title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 175))
         surface.blit(title_surf, title_rect)
 
         subtitle_surf = self.font.render("ARENA SURVIVAL", True, (150, 155, 170))
-        subtitle_rect = subtitle_surf.get_rect(center=(self.width // 2, title_rect.bottom + 24))
+        subtitle_rect = subtitle_surf.get_rect(center=(self.width // 2, title_rect.bottom + 20))
         surface.blit(subtitle_surf, subtitle_rect)
         
         mouse_pos = pygame.mouse.get_pos()
+        rects = {}
+        
+        track_label_surf = self.font.render("МУЗЫКА МЕНЮ:", True, (185, 190, 205))
+        track_label_rect = track_label_surf.get_rect(center=(self.width // 2, subtitle_rect.bottom + 28))
+        surface.blit(track_label_surf, track_label_rect)
+        
+        menu_tracks = [
+            (0, "1 - Deadlock"),
+            (1, "2 - Clair Obscur: Expedition 33"),
+            (2, "3 - Dying Light"),
+        ]
+        
+        track_btn_h = 38
+        track_gap = 12
+        track_widths = [155, 340, 185]
+        total_track_w = sum(track_widths) + track_gap * (len(menu_tracks) - 1)
+        cur_x = self.width // 2 - total_track_w // 2
+        track_y = track_label_rect.bottom + 10
+
+        for idx, (track_idx, label) in enumerate(menu_tracks):
+            w = track_widths[idx]
+            rect = pygame.Rect(cur_x, track_y, w, track_btn_h)
+            cur_x += w + track_gap
+
+            key = f"menu_track_{track_idx}"
+            rects[key] = rect
+            hovered = rect.collidepoint(mouse_pos)
+            is_selected = (selected_menu_track == track_idx)
+
+            if is_selected:
+                bg_color = (92, 76, 28) if hovered else (72, 60, 22)
+                border_color = (255, 225, 60)
+                txt_color = (255, 235, 120)
+            else:
+                bg_color = (68, 68, 86) if hovered else (38, 38, 48)
+                border_color = (220, 190, 50) if hovered else (105, 105, 125)
+                txt_color = (235, 235, 240)
+
+            pygame.draw.rect(surface, bg_color, rect, border_radius=7)
+            pygame.draw.rect(surface, border_color, rect, width=2, border_radius=7)
+
+            txt_surf = self.font.render(label, True, txt_color)
+            surface.blit(txt_surf, txt_surf.get_rect(center=rect.center))
+        
         btn_w, btn_h = 340, 54
         btn_x = self.width // 2 - btn_w // 2
-        start_y = subtitle_rect.bottom + 42
+        start_y = track_y + track_btn_h + 26
         gap = 16
 
         buttons = [
@@ -336,7 +380,6 @@ class UI:
             ("quit", "Выход"),
         ]
         
-        rects = {}
         for idx, (key, label) in enumerate(buttons):
             rect = pygame.Rect(btn_x, start_y + idx * (btn_h + gap), btn_w, btn_h)
             rects[key] = rect
