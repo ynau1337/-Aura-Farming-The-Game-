@@ -396,3 +396,72 @@ class UI:
         surface.blit(back_txt, back_txt.get_rect(center=back_rect.center))
 
         return controls
+    
+    def draw_confirm_menu_dialog(self, surface):
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 185))
+        surface.blit(overlay, (0, 0))
+
+        panel_w, panel_h = 520, 240
+        panel_rect = pygame.Rect(
+            (self.width - panel_w) // 2,
+            (self.height - panel_h) // 2,
+            panel_w,
+            panel_h,
+        )
+        pygame.draw.rect(surface, (30, 30, 38), panel_rect, border_radius=12)
+        pygame.draw.rect(surface, (220, 80, 80), panel_rect, width=3, border_radius=12)
+        
+        title_surf = self.font_bold.render("ВЫЙТИ В ГЛАВНОЕ МЕНЮ?", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(midtop=(panel_rect.centerx, panel_rect.top + 24))
+        surface.blit(title_surf, title_rect)
+        
+        desc_surf = self.font.render("Прогресс текущего забега будет сброшен.", True, (225, 225, 235))
+        desc_rect = desc_surf.get_rect(midtop=(panel_rect.centerx, title_rect.bottom + 18))
+        surface.blit(desc_surf, desc_rect)
+        
+        mouse_pos = pygame.mouse.get_pos()
+        btn_w, btn_h = 190, 48
+        gap = 24
+        total_w = btn_w * 2 + gap
+        start_x = panel_rect.centerx - total_w // 2
+        btn_y = panel_rect.bottom - 72
+        
+        confirm_rect = pygame.Rect(start_x, btn_y, btn_w, btn_h)
+        cancel_rect = pygame.Rect(start_x + btn_w + gap, btn_y, btn_w, btn_h)
+
+        c_hover = confirm_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(
+            surface,
+            (130, 45, 45) if c_hover else (85, 35, 35),
+            confirm_rect,
+            border_radius=8,
+        )
+        pygame.draw.rect(
+            surface,
+            (255, 110, 110) if c_hover else (180, 75, 75),
+            confirm_rect,
+            width=2,
+            border_radius=8,
+        )
+        confirm_txt = self.font.render("Да, выйти", True, (255, 245, 245))
+        surface.blit(confirm_txt, confirm_txt.get_rect(center=confirm_rect.center))
+
+        x_hover = cancel_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(
+            surface,
+            (75, 75, 95) if x_hover else (48, 48, 60),
+            cancel_rect,
+            border_radius=8,
+        )
+        pygame.draw.rect(
+            surface,
+            (255, 215, 0) if x_hover else (120, 120, 140),
+            cancel_rect,
+            width=2,
+            border_radius=8,
+        )
+        cancel_txt = self.font.render("Отмена", True, (245, 245, 245))
+        surface.blit(cancel_txt, cancel_txt.get_rect(center=cancel_rect.center))
+
+        return {"confirm": confirm_rect, "cancel": cancel_rect}
