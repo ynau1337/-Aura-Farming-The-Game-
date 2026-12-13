@@ -137,6 +137,19 @@ def main():
     settings_return_to = "menu"
     active_slider = None
     
+    transition_state = "none"
+    transition_alpha = 0.0
+    transition_speed = 900.0
+    
+    def begin_play_transition():
+        nonlocal transition_state, transition_alpha, active_slider
+        if transition_state != "none":
+            return
+        active_slider = None
+        transition_state = "fade_out"
+        transition_alpha = 0.0
+        pygame.mouse.set_visible(True)
+    
     def get_target_music_volume():
         if game_state == "playing" and paused:
             return music_volume * 0.25
@@ -321,15 +334,16 @@ def main():
                     ctrl = settings_controls.get(active_slider)
                     if ctrl:
                         update_slider_from_pos(active_slider, ctrl["track"], event.pos[0])
+            if transition_state != "none":
                 continue
 
             if game_state == "menu":
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
-                    start_new_run()
+                    begin_play_transition()
                 elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
                     pos = event.pos
                     if menu_buttons.get("play") and menu_buttons["play"].collidepoint(pos):
-                        start_new_run()
+                        begin_play_transition()
                     elif menu_buttons.get("settings") and menu_buttons["settings"].collidepoint(pos):
                         open_settings("menu")
                     elif menu_buttons.get("quit") and menu_buttons["quit"].collidepoint(pos):
@@ -349,6 +363,16 @@ def main():
                         open_settings("playing")
                     elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
                         return_to_main_menu()
+                        
+        if transition_state == "fade_out":
+            transition_alpha = min(255.0, transition_alpha + transition_speed * dt)
+            if transition_alpha >= 255.0:
+                start_new_run()
+                transition_state = "fade_in"
+        elif transition_state == "fade_in":
+            transition_alpha = max(0.0, transition_alpha - transition_speed * dt)
+            if transition_alpha <= 0.0:
+                transition_state = "none"
 
         if game_state == "menu":
             pygame.mouse.set_visible(True)
@@ -452,6 +476,11 @@ def main():
             mouse_pos = pygame.mouse.get_pos()
             crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
             screen.blit(crosshair_img, crosshair_rect)
+            
+        if transition_state != "none":
+            fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+            fade_surf.fill((0, 0, 0, int(transition_alpha)))
+            screen.blit(fade_surf, (0, 0))
             
         pygame.display.flip()
         
