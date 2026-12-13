@@ -86,6 +86,17 @@ def build_default_upgrades():
     
     
     # Редкие:
+        #1
+        Upgrade(
+            upgrade_id="rare_shemelis",
+            name="Шемелис",
+            rarity="rare",
+            stat_text="+0.5 урон | +1 скорострельность | +0.5 скорость | +3 хп",
+            description="Легендарная шмотка из 2К ммр: все про неё слышали, никто не видел рецепт, но после покупки игра заканчивается.",
+            hover_sound="rare_shemelis.mp3",
+            icon="rare_shemelis.jpeg",
+            stat_changes={"damage": 0.5, "fire_rate": -1, "max_hp": 3, "speed": 0.5},    
+        ),
 
         
     # Эпические:
@@ -130,7 +141,7 @@ def build_default_upgrades():
             upgrade_id="jarvis",
             name="Джарвис, наведись",
             rarity="epic",
-            stat_text="Автозахват ближайших врагов",
+            stat_text="Автозахват ближайших врагов | меняет музыку",
             description="Автоматический захват ближайших угроз в радиусе поражения.",
             hover_sound="epic_jarvis.m4a",
             music="epic_jarvis_music.ogg",
