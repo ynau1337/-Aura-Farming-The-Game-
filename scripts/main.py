@@ -12,6 +12,7 @@ from weapon import BloodParticle
 from ui import MapManager, UI
 from wave_manager import WaveManager
 from enemy import Enemy
+from upgrades import UpgradeManager
 
 def play_game_over_video(screen, video_path):
     if not os.path.exists(video_path):
@@ -289,6 +290,11 @@ def main():
     ui.resize(*screen.get_size())
     wave_manager = WaveManager()
     
+    upgrade_manager = UpgradeManager(sfx_volume=getattr(ui, "sfx_volume", 1.0))
+    choosing_upgrade = False
+    upgrade_choices = []
+    upgrade_card_rects = []
+    
     base_shoot_vol = player.shoot_sound.get_volume() if player.shoot_sound else 0.1
     base_spawn_vol = wave_manager.spawn_sound.get_volume() if wave_manager.spawn_sound else 0.2
     base_clear_vol = wave_manager.wave_clear_sound.get_volume() if wave_manager.wave_clear_sound else 0.5
@@ -305,6 +311,8 @@ def main():
         if Enemy.death_sound:
             Enemy.death_sound.set_volume(base_death_vol * sfx_volume)
         ui.set_sfx_volume(sfx_volume)
+        
+        upgrade_manager.set_sfx_volume(sfx_volume)
             
     apply_music_volume()        
     apply_sfx_volume()
@@ -347,6 +355,12 @@ def main():
         player = Player(1250, 1250)
         all_sprites.add(player)
         wave_manager = WaveManager()
+        
+        upgrade_manager.reset_run()
+        choosing_upgrade = False
+        upgrade_choices = []
+        upgrade_card_rects = []
+        
         apply_sfx_volume()
 
     def start_new_run():
@@ -485,6 +499,32 @@ def main():
                         running = False
 
             elif game_state == "playing":
+                if choosing_upgrade:
+                    if event.type == pygame.KEYDOWN:
+                        picked = None
+                        if event.key == pygame.K_1 and len(upgrade_choices) >= 1:
+                            picked = upgrade_choices[0]
+                        elif event.key == pygame.K_2 and len(upgrade_choices) >= 2:
+                            picked = upgrade_choices[1]
+
+                        if picked is not None:
+                            upgrade_manager.select_upgrade(picked, player)
+                            choosing_upgrade = False
+                            upgrade_choices = []
+                            upgrade_card_rects = []
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                        picked = None
+                        for rect, upg in upgrade_card_rects:
+                            if rect.collidepoint(event.pos):
+                                picked = upg
+                                break
+
+                        if picked is not None:
+                            upgrade_manager.select_upgrade(picked, player)
+                            choosing_upgrade = False
+                            upgrade_choices = []
+                            upgrade_card_rects = []
+                    continue
                 if confirm_menu_open:
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         ui.play_sound("click")
@@ -563,7 +603,7 @@ def main():
             pygame.display.flip()
             continue
                 
-        if not paused and not settings_open:
+        if not paused and not settings_open and not choosing_upgrade:
             pygame.mouse.set_visible(False)
             player.update(bullets_group)
             bullets_group.update()
@@ -574,6 +614,14 @@ def main():
             
             offset_x = player.rect.centerx - SCREEN_WIDTH // 2
             offset_y = player.rect.centery - SCREEN_HEIGHT // 2
+            
+            prev_between_waves = wave_manager.between_waves
+            wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
+            if not prev_between_waves and wave_manager.between_waves:
+                completed_wave = getattr(wave_manager, "current_wave", 1)
+                if completed_wave % 2 == 1 and not choosing_upgrade:
+                    upgrade_choices = upgrade_manager.roll_two()
+                    choosing_upgrade = True
             
             wave_manager.update(dt, enemies_group, WORLD_WIDTH, WORLD_HEIGHT, offset_x, offset_y, SCREEN_WIDTH, SCREEN_HEIGHT)
             enemies_group.update(player)
@@ -684,6 +732,15 @@ def main():
             fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
             fade_surf.fill((0, 0, 0, int(transition_alpha)))
             screen.blit(fade_surf, (0, 0))
+            
+        if choosing_upgrade:
+            pygame.mouse.set_visible(True)
+            upgrade_card_rects = ui.draw_upgrade_selection(
+                screen,
+                upgrade_choices,
+                upgrade_manager,
+                mouse_pos=pygame.mouse.get_pos(),
+            )
         
         update_ui_hover(hover_targets)
             
