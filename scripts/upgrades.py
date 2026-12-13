@@ -95,6 +95,18 @@ def build_default_upgrades():
             icon="common_verity.jpeg",
             stat_changes={"speed": 0.3},  
         ),
+        # 2
+        Upgrade(
+            upgrade_id="common_twitch",
+            name="ГИМН ТВИЧА",
+            rarity="common",
+            stat_text="+0.5 скорострельность | меняет музыку",
+            description="Включаешь этот трек и молишься, чтобы модераторы чата не ослепли и не оглохли одновременно. Темп стрельбы чуть вырос, а репутация — на грани пермача.",
+            hover_sound="common_twitch.ogg",
+            music="common_twitch_music.ogg",
+            icon="common_twitch.jpg",
+            stat_changes={"fire_rate": -0.5},  
+        ),
     
     # Редкие:
         # 1
