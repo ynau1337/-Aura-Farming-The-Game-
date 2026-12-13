@@ -96,6 +96,7 @@ def main():
     random.shuffle(playlist)
     current_track_index = 0
     music_volume = 0.3
+    paused_music_volume = 0.1
 
     def play_next_track():
         nonlocal current_track_index
@@ -112,7 +113,8 @@ def main():
             if os.path.exists(track_path):
                 try:
                     pygame.mixer.music.load(track_path)
-                    pygame.mixer.music.set_volume(music_volume)
+                    target_volume = paused_music_volume if paused else music_volume
+                    pygame.mixer.music.set_volume(target_volume)
                     pygame.mixer.music.play()
                     return
                 except pygame.error:
@@ -122,11 +124,11 @@ def main():
         if not pygame.mixer.music.get_busy():
             play_next_track()
         else:
-            pygame.mixer.music.unpause()
+            pygame.mixer.music.set_volume(music_volume)
 
     def pause_gameplay_music():
         if pygame.mixer.music.get_busy():
-            pygame.mixer.music.pause()
+            pygame.mixer.music.set_volume(paused_music_volume)
 
     def stop_gameplay_music():
         pygame.mixer.music.stop()
@@ -189,7 +191,7 @@ def main():
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 running = False
-            if event.type == pygame.USEREVENT:
+            if event.type == pygame.USEREVENT and game_state == "playing":
                 play_next_track()
 
             if game_state == "menu":
