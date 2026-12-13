@@ -86,7 +86,7 @@ def build_default_upgrades():
     
     
     # Редкие:
-        #1
+        # 1
         Upgrade(
             upgrade_id="rare_shemelis",
             name="Шемелис",
@@ -96,6 +96,18 @@ def build_default_upgrades():
             hover_sound="rare_shemelis.mp3",
             icon="rare_shemelis.jpeg",
             stat_changes={"damage": 0.5, "fire_rate": -1, "max_hp": 3, "speed": 0.5},    
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="rare_shemelis",
+            name="ДИНАСТИЯ",
+            rarity="rare",
+            stat_text="+1 урон | +1.5 скорость | но -5 хп",
+            description="Единственная династия, где по наследству передаётся только пердящий бас, нулевой вокал и желание выключить это дерьмо на пятой секунде.",
+            hover_sound="rare_dynasty.m4a",
+            music="rare_dynasty_music.ogg",
+            icon="rare_dynasty.jpeg",
+            stat_changes={"damage": 1, "max_hp": -5, "speed": 1.5},
         ),
 
         
