@@ -23,7 +23,7 @@ RARITY_META = {
     },
     "ultrarare": {
         "label": "Ультралегендарное",
-        "weight": 1.0,
+        "weight": 1.0   ,
         "color": (255, 45, 110),
         "border": (255, 110, 155),
     },
@@ -162,26 +162,24 @@ class UpgradeManager:
                 snd.set_volume(0.65 * self.sfx_volume)
 
     def _get_available_upgrades(self):
-        available = []
-        for upg in self.all_upgrades:
-            if upg.unique and upg.id in self.picked_ids:
-                continue
-            available.append(upg)
-        return available if available else list(self.all_upgrades)
+        available = [upg for upg in self.all_upgrades if upg.id not in self.picked_ids]
+        return available
 
     def roll_two(self):
         pool = self._get_available_upgrades()
+        if not pool:
+            return []
         if len(pool) <= 2:
             return list(pool)
 
-        weights = [RARITY_META[u.rarity]["weight"] for u in pool]
+        weights = [float(RARITY_META[u.rarity]["weight"]) for u in pool]
         first = random.choices(pool, weights=weights, k=1)[0]
 
         remaining = [u for u in pool if u.id != first.id]
         if not remaining:
             return [first]
 
-        rem_weights = [RARITY_META[u.rarity]["weight"] for u in remaining]
+        rem_weights = [float(RARITY_META[u.rarity]["weight"]) for u in remaining]
         second = random.choices(remaining, weights=rem_weights, k=1)[0]
         return [first, second]
 
