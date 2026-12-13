@@ -132,6 +132,18 @@ def build_default_upgrades():
             icon="rare_dynasty.jpeg",
             stat_changes={"damage": 1, "max_hp": -5, "speed": 1.5},
         ),
+        # 3
+        Upgrade(
+            upgrade_id="rare_token",
+            name="ПИРАТСКИЙ ЖЕТОН",
+            rarity="rare",
+            stat_text="+1 скорострельность | +3 хп | -потраченные нервы",
+            description="Шанс выбить его из сундука был примерно 1 к 137 500 — так что если он упал здесь, ты уже сжёг весь свой удачливый лимит до 2027 года. Зато магазин звуков и статов как будто на халяву.",
+            hover_sound="rare_token.mp3",
+            icon="rare_token.png",
+            stat_changes={"fire_rate": 1, "max_hp":3},
+        ),
+        
 
         
     # Эпические:
