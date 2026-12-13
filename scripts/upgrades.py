@@ -23,7 +23,7 @@ RARITY_META = {
     },
     "ultrarare": {
         "label": "Ультралегендарное",
-        "weight": 1.0   ,
+        "weight": 1.0,
         "color": (255, 45, 110),
         "border": (255, 110, 155),
     },
@@ -83,7 +83,18 @@ class Upgrade:
 def build_default_upgrades():
     return [
     # Обычные:
-    
+        # 1
+        Upgrade(
+            upgrade_id="common_verity",
+            name="Верити",
+            rarity="common",
+            stat_text="+0.3 скорость | меняет музыку",
+            description="«Привет, я твой помощник!» — сказал жёлтый шарик перед тем, как всё пошло по кривой дорожке.",
+            hover_sound="common_verity.m4a",
+            music="common_verity_music.ogg",
+            icon="common_verity.jpeg",
+            stat_changes={"speed": 0.3},  
+        ),
     
     # Редкие:
         # 1
@@ -99,10 +110,10 @@ def build_default_upgrades():
         ),
         # 2
         Upgrade(
-            upgrade_id="rare_shemelis",
+            upgrade_id="rare_dynasty",
             name="ДИНАСТИЯ",
             rarity="rare",
-            stat_text="+1 урон | +1.5 скорость | но -5 хп",
+            stat_text="+1 урон | +1.5 скорость | но -5 хп | меняет музыку",
             description="Единственная династия, где по наследству передаётся только пердящий бас, нулевой вокал и желание выключить это дерьмо на пятой секунде.",
             hover_sound="rare_dynasty.m4a",
             music="rare_dynasty_music.ogg",
