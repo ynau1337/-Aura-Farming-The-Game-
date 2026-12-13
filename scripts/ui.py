@@ -784,21 +784,32 @@ class UI:
                 cur_y += name_surf.get_height() + 4
 
             cur_y += 8
-            stat_box = pygame.Rect(rect.x + 18, cur_y, card_w - 36, 38)
+            stat_lines = self._wrap_text(upg.stat_text, font_small, card_w - 50)
+            if not stat_lines:
+                stat_lines = [upg.stat_text]
+
+            line_h = font_small.get_height()
+            stat_box_h = max(38, len(stat_lines) * (line_h + 4) + 12)
+            stat_box = pygame.Rect(rect.x + 18, cur_y, card_w - 36, stat_box_h)
             pygame.draw.rect(screen, (18, 20, 28), stat_box, border_radius=8)
             pygame.draw.rect(screen, meta["border"], stat_box, width=1, border_radius=8)
 
-            stat_lines = self._wrap_text(upg.stat_text, font_small, stat_box.width - 14)
-            stat_text_line = stat_lines[0] if stat_lines else upg.stat_text
-            stat_surf = font_small.render(stat_text_line, True, rarity_color)
-            screen.blit(stat_surf, stat_surf.get_rect(center=stat_box.center))
-
-            cur_y = stat_box.bottom + 16
+            total_stat_text_h = len(stat_lines) * line_h + (len(stat_lines) - 1) * 4
+            stat_text_y = stat_box.centery - total_stat_text_h // 2
+            for s_line in stat_lines:
+                stat_surf = font_small.render(s_line, True, rarity_color)
+                screen.blit(stat_surf, stat_surf.get_rect(centerx=stat_box.centerx, top=stat_text_y))
+                stat_text_y += line_h + 4
+                
+            cur_y = stat_box.bottom + 10
             desc_lines = self._wrap_text(upg.description, font_small, card_w - 36)
-            for line in desc_lines[:4]:
+            max_desc_y = rect.bottom - 38
+            for line in desc_lines:
                 desc_surf = font_small.render(line, True, (195, 200, 212))
+                if cur_y + desc_surf.get_height() > max_desc_y:
+                    break
                 screen.blit(desc_surf, desc_surf.get_rect(centerx=rect.centerx, top=cur_y))
-                cur_y += desc_surf.get_height() + 5
+                cur_y += desc_surf.get_height() + 3
 
             hint_color = (255, 255, 255) if is_hovered else (140, 148, 165)
             hint_surf = font_small.render(f"[{idx + 1}] Выбрать", True, hint_color)
