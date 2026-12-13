@@ -137,6 +137,19 @@ def main():
     settings_return_to = "menu"
     active_slider = None
     
+    confirm_menu_open = False
+    confirm_buttons = {}
+
+    def open_confirm_menu():
+        nonlocal confirm_menu_open
+        confirm_menu_open = True
+        pygame.mouse.set_visible(True)
+
+    def close_confirm_menu():
+        nonlocal confirm_menu_open
+        confirm_menu_open = False
+        pygame.mouse.set_visible(True)
+    
     transition_state = "none"
     transition_alpha = 0.0
     transition_speed = 900.0
@@ -249,18 +262,20 @@ def main():
         apply_sfx_volume()
 
     def start_new_run():
-        nonlocal game_state, paused, settings_open
+        nonlocal game_state, paused, settings_open, confirm_menu_open
         reset_run_state()
         paused = False
         settings_open = False
+        confirm_menu_open = False
         game_state = "playing"
         pygame.mouse.set_visible(False)
         play_next_track()
 
     def return_to_main_menu():
-        nonlocal game_state, paused, settings_open
+        nonlocal game_state, paused, settings_open, confirm_menu_open
         paused = False
         settings_open = False
+        confirm_menu_open = False
         game_state = "menu"
         reset_run_state()
         stop_gameplay_music()
@@ -334,6 +349,8 @@ def main():
                     ctrl = settings_controls.get(active_slider)
                     if ctrl:
                         update_slider_from_pos(active_slider, ctrl["track"], event.pos[0])
+                continue
+
             if transition_state != "none":
                 continue
 
@@ -350,6 +367,17 @@ def main():
                         running = False
 
             elif game_state == "playing":
+                if confirm_menu_open:
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        close_confirm_menu()
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                        pos = event.pos
+                        if confirm_buttons.get("confirm") and confirm_buttons["confirm"].collidepoint(pos):
+                            return_to_main_menu()
+                        elif confirm_buttons.get("cancel") and confirm_buttons["cancel"].collidepoint(pos):
+                            close_confirm_menu()
+                    continue
+
                 if event.type == pygame.KEYDOWN:
                     if event.key == pygame.K_ESCAPE:
                         set_paused(not paused)
@@ -362,7 +390,7 @@ def main():
                     elif pause_buttons.get("settings") and pause_buttons["settings"].collidepoint(pos):
                         open_settings("playing")
                     elif pause_buttons.get("menu") and pause_buttons["menu"].collidepoint(pos):
-                        return_to_main_menu()
+                        open_confirm_menu()
                         
         if transition_state == "fade_out":
             transition_alpha = min(255.0, transition_alpha + transition_speed * dt)
@@ -381,6 +409,10 @@ def main():
                 settings_controls = ui.draw_settings_menu(
                     screen, music_volume, sfx_volume, fullscreen, active_slider
                 )
+            if transition_state != "none":
+                fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
+                fade_surf.fill((0, 0, 0, int(transition_alpha)))
+                screen.blit(fade_surf, (0, 0))
             pygame.display.flip()
             continue
                 
@@ -472,6 +504,8 @@ def main():
             )
         elif paused:
             pause_buttons = ui.draw_pause_menu(screen)
+            if confirm_menu_open:
+                confirm_buttons = ui.draw_confirm_menu_dialog(screen)
         else:
             mouse_pos = pygame.mouse.get_pos()
             crosshair_rect = crosshair_img.get_rect(center=mouse_pos)
