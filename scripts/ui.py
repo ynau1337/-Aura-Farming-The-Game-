@@ -238,8 +238,12 @@ class UI:
         max_dashes = max(1, getattr(player, "max_dashes_per_wave", 2))
         is_dashing = getattr(player, "dash_timer", 0) > 0
 
+        is_infinite = getattr(player, "infinite_dashes", False)
+        count_text = "∞" if is_infinite else f"{dashes_left}/{max_dashes}"
+        count_color = (80, 210, 255) if is_infinite else ((255, 215, 0) if dashes_left > 0 else (150, 150, 160))
+        count_surf = self.font.render(count_text, True, count_color)
+
         title_surf = self.font.render("РЫВКИ [SHIFT]", True, (240, 240, 240))
-        count_surf = self.font.render(f"{dashes_left}/{max_dashes}", True, (255, 215, 0) if dashes_left > 0 else (150, 150, 160))
 
         box_size = 22
         box_gap = 8
@@ -275,9 +279,9 @@ class UI:
 
         for i in range(max_dashes):
             cell_rect = pygame.Rect(boxes_x + i * (box_size + box_gap), boxes_y, box_size, box_size)
-            if i < dashes_left:
-                fill_col = (80, 210, 255) if is_dashing else (255, 215, 0)
-                border_col = (200, 245, 255) if is_dashing else (255, 240, 150)
+            if is_infinite or i < dashes_left:
+                fill_col = (80, 210, 255) if (is_dashing or is_infinite) else (255, 215, 0)
+                border_col = (200, 245, 255) if (is_dashing or is_infinite) else (255, 240, 150)
             else:
                 fill_col = (45, 45, 55)
                 border_col = (100, 100, 118)
