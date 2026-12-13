@@ -82,25 +82,6 @@ class Upgrade:
 
 def build_default_upgrades():
     return [
-#         Upgrade(
-#             upgrade_id="test_common_dmg",
-#             name="Тест: Урон",
-#             rarity="common",
-#             stat_text="+1 урон",
-#             description="Тестовое обычное улучшение на урон.",
-# #            icon="upg_dmg.png",
-#             stat_changes={"damage": 1},
-#         ),
-#         Upgrade(
-#             upgrade_id="test_rare_speed",
-#             name="Тест: Скорость",
-#             rarity="rare",
-#             stat_text="+0.6 скорость | Музыка",
-#             description="Тестовое редкое улучшение: качает скорость и меняет музыку.",
-# #            icon="upg_speed.png",
-#             music="menu_bg2.ogg",
-#             stat_changes={"speed": 0.6},
-#         ),
         Upgrade(
             upgrade_id="test_epic_overclock",
             name="Тест: Переразгон",
@@ -110,14 +91,19 @@ def build_default_upgrades():
 #            icon="upg_epic.png",
             stat_changes={"damage": 3, "fire_rate": 1},
         ),
+        
+        
+    # Ультралегендарные:
+        # 1
         Upgrade(
-            upgrade_id="test_ultra_immortal",
-            name="Тест: Неубиваемый",
+            upgrade_id="ultrarare_nmk",
+            name="НМК",
             rarity="ultrarare",
-            stat_text="Полная неуязвимость",
-            description="Тестовое ультралегендарное улучшение неубиваемости.",
-            hover_sound="menu_bg2.ogg"
-#            icon="",
+            stat_text="+100 урона, +5 скорострельность, +2 скорость, +10000 хп",
+            description="Божественный напиток, созданный священными жителями Нытвенской земли, дающий силы недоступные обычному народу",
+            hover_sound="ultrarare_nmk.m4a",
+            icon="ultrarare_nmk.jpeg",
+            stat_changes={"damage": 100, "fire_rate": -5, "max_hp": 10000, "speed": 2},
         ),
     ]
 
