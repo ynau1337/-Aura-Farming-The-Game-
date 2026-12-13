@@ -642,7 +642,8 @@ def main():
         player.draw_weapon(screen)
         player.rect.center = original_center
         
-        ui.draw(screen, player)
+        stats_rect = ui.draw(screen, player)
+        ui.draw_dash_counter(screen, player, stats_rect)
         ui.draw_wave_info(screen, wave_manager)
         
         hover_targets = []
