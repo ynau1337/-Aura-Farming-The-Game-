@@ -78,6 +78,11 @@ def main():
         os.path.join("assets", "sound", "bg", "track10.mp3"),
         os.path.join("assets", "sound", "bg", "track11.mp3"),
         os.path.join("assets", "sound", "bg", "track12.mp3"),
+        os.path.join("assets", "sound", "bg", "track13.ogg"),
+        os.path.join("assets", "sound", "bg", "track14.aac"),
+        os.path.join("assets", "sound", "bg", "track15.mp3"),
+        os.path.join("assets", "sound", "bg", "track16.mp3"),
+        os.path.join("assets", "sound", "bg", "track17.mp3"),
     ]
     random.shuffle(playlist)
     current_track_index = 0
@@ -93,7 +98,7 @@ def main():
         track_path = playlist[current_track_index]
         if os.path.exists(track_path):
             pygame.mixer.music.load(track_path)
-            pygame.mixer.music.set_volume(0.5)
+            pygame.mixer.music.set_volume(0.4)
             pygame.mixer.music.play()
             current_track_index += 1
 
