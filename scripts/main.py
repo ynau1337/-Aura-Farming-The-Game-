@@ -4,6 +4,7 @@ import sys
 import random
 import cv2
 import ctypes
+import json
 
 from player import Player
 from weapon import BloodParticle
@@ -58,9 +59,49 @@ def play_game_over_video(screen, video_path):
 def main():
     pygame.init()
     
+    music_volume = 0.5
+    sfx_volume = 1.0
+    fullscreen = True
+    
+    settings_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+    
+    def clamp01(val, default):
+        if isinstance(val, (int, float)) and not isinstance(val, bool):
+            return max(0.0, min(1.0, float(val)))
+        return default
+
+    def load_settings():
+        nonlocal music_volume, sfx_volume, fullscreen
+        if not os.path.exists(settings_path):
+            return
+        try:
+            with open(settings_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            if isinstance(data, dict):
+                music_volume = clamp01(data.get("music_volume"), 0.5)
+                sfx_volume = clamp01(data.get("sfx_volume"), 1.0)
+                if isinstance(data.get("fullscreen"), bool):
+                    fullscreen = data["fullscreen"]
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
+
+    def save_settings():
+        payload = {
+            "music_volume": round(music_volume, 4),
+            "sfx_volume": round(sfx_volume, 4),
+            "fullscreen": bool(fullscreen),
+        }
+        try:
+            with open(settings_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f, indent=2, ensure_ascii=False)
+        except OSError:
+            pass
+
+    load_settings()
+    
     SCREEN_WIDTH = 1440
     SCREEN_HEIGHT = 810
-    fullscreen = True
+    mode_flags = pygame.FULLSCREEN | pygame.SCALED if fullscreen else 0
     screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT), pygame.FULLSCREEN | pygame.SCALED)
     pygame.display.set_caption("Auro Farming: The Game")
     
@@ -89,9 +130,6 @@ def main():
     ]
     random.shuffle(playlist)
     current_track_index = 0
-    
-    music_volume = 0.5
-    sfx_volume = 1.0
     
     game_state = "menu"
     paused = False
@@ -134,15 +172,6 @@ def main():
         pygame.mouse.set_visible(paused)
         apply_music_volume()
                 
-    def start_gameplay_music():
-        if not pygame.mixer.music.get_busy():
-            play_next_track()
-        else:
-            apply_music_volume
-
-    def pause_gameplay_music():
-        apply_music_volume()
-
     def stop_gameplay_music():
         pygame.mixer.music.stop()
 
@@ -161,6 +190,7 @@ def main():
     
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
     ui = UI(SCREEN_WIDTH, SCREEN_HEIGHT)
+    ui.resize(*screen.get_size())
     wave_manager = WaveManager()
     
     base_shoot_vol = player.shoot_sound.get_volume() if player.shoot_sound else 0.1
@@ -179,6 +209,7 @@ def main():
         if Enemy.death_sound:
             Enemy.death_sound.set_volume(base_death_vol * sfx_volume)
             
+    apply_music_volume()        
     apply_sfx_volume()
     
     def toggle_fullscreen():
@@ -190,6 +221,7 @@ def main():
             screen = pygame.display.set_mode((SCREEN_WIDTH, SCREEN_HEIGHT))
         w, h = screen.get_size()
         ui.resize(w, h)
+        save_settings()
 
     def reset_run_state():
         nonlocal player, wave_manager
@@ -232,6 +264,7 @@ def main():
         nonlocal settings_open, active_slider
         settings_open = False
         active_slider = None
+        save_settings()
         if game_state == "playing" and not paused:
             pygame.mouse.set_visible(False)
         else:
@@ -247,6 +280,7 @@ def main():
         elif slider_key == "sfx":
             sfx_volume = ratio
             apply_sfx_volume()
+        save_settings()
     
     crosshair_img = pygame.image.load(os.path.join("assets", "sprites", "crosshair.png")).convert_alpha()
     crosshair_img = pygame.transform.scale(crosshair_img, (32, 32))
