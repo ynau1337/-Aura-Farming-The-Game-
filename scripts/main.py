@@ -56,15 +56,30 @@ def play_game_over_video(screen, video_path):
 
     cap.release()
     pygame.mixer.music.stop()
+    
+def find_project_root():
+    start_dir = os.path.dirname(os.path.abspath(__file__))
+    current = start_dir
+    for _ in range(4):
+        if os.path.isdir(os.path.join(current, "assets")):
+            return current
+        parent = os.path.dirname(current)
+        if parent == current:
+            break
+        current = parent
+    return start_dir
 
 def main():
     pygame.init()
+    
+    project_root = find_project_root()
+    os.chdir(project_root)
     
     music_volume = 0.5
     sfx_volume = 1.0
     fullscreen = True
     
-    settings_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "settings.json")
+    settings_path = os.path.join(project_root, "settings.json")
     
     def clamp01(val, default):
         if isinstance(val, (int, float)) and not isinstance(val, bool):
