@@ -107,6 +107,18 @@ def build_default_upgrades():
             icon="common_twitch.jpg",
             stat_changes={"fire_rate": -0.5},  
         ),
+        # 3
+        Upgrade(
+            upgrade_id="common_putin",
+            name="Путин",
+            rarity="common",
+            stat_text="Меняет музыку на гимн",
+            description="Никаких лишних цифр — только чистый моральный дух и гимн на фоне. После такого даже монстры начинают бежать строем.",
+            hover_sound="common_putin.m4a",
+            music="common_putin_music.ogg",
+            icon="common_putin.png",
+            stat_changes={},  
+        ),
     
     # Редкие:
         # 1
