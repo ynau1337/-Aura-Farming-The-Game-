@@ -127,7 +127,7 @@ def build_default_upgrades():
             stat_text="+0.5 урон | меняет музыку",
             description="«Нам нужно сварить урон. И новый саундтрек заодно».",
             hover_sound="common_walter_white.m4a",
-            music="common_walter_white_music",
+            music="common_walter_white_music.ogg",
             icon="common_walter_white.jpg",
             stat_changes={"damage": 0.5},  
         ),
@@ -150,7 +150,7 @@ def build_default_upgrades():
             upgrade_id="rare_dynasty",
             name="ДИНАСТИЯ",
             rarity="rare",
-            stat_text="+1 урон | +1.5 скорость | но -5 хп | меняет музыку",
+            stat_text="+0.5 урон | +1 скорость | но -5 хп | меняет музыку",
             description="Единственная династия, где по наследству передаётся только пердящий бас, нулевой вокал и желание выключить это дерьмо на пятой секунде.",
             hover_sound="rare_dynasty.m4a",
             music="rare_dynasty_music.ogg",
@@ -166,7 +166,7 @@ def build_default_upgrades():
             description="Шанс выбить его из сундука был примерно 1 к 137 500 — так что если он упал здесь, ты уже сжёг весь свой удачливый лимит до 2027 года. Зато магазин звуков и статов как будто на халяву.",
             hover_sound="rare_token.mp3",
             icon="rare_token.png",
-            stat_changes={"fire_rate": 1, "max_hp":3},
+            stat_changes={"fire_rate": -1, "max_hp":3},
         ),
         
 
