@@ -5,25 +5,25 @@ import random
 RARITY_META = {
     "common": {
         "label": "Обычное",
-        "weight": 70.0,
+        "weight": 85.0,
         "color": (195, 200, 210),
         "border": (135, 145, 160),
     },
     "rare": {
         "label": "Редкое",
-        "weight": 20.0,
+        "weight": 11.0,
         "color": (70, 235, 125),
         "border": (45, 185, 95),
     },
     "epic": {
         "label": "Эпическое",
-        "weight": 9.0,
+        "weight": 3.5,
         "color": (205, 110, 255),
         "border": (160, 70, 215),
     },
     "ultrarare": {
         "label": "Ультралегендарное",
-        "weight": 1.0,
+        "weight": 0.5,
         "color": (255, 45, 110),
         "border": (255, 110, 155),
     },
@@ -119,6 +119,19 @@ def build_default_upgrades():
             icon="common_putin.png",
             stat_changes={},  
         ),
+        # 4
+        Upgrade(
+            upgrade_id="common_walter_white",
+            name="Хайзегберг",
+            rarity="common",
+            stat_text="+0.5 урон | меняет музыку",
+            description="«Нам нужно сварить урон. И новый саундтрек заодно».",
+            hover_sound="common_walter_white.m4a",
+            music="common_walter_white_music",
+            icon="common_walter_white.jpg",
+            stat_changes={"damage": 0.5},  
+        ),
+        
     
     # Редкие:
         # 1
@@ -142,7 +155,7 @@ def build_default_upgrades():
             hover_sound="rare_dynasty.m4a",
             music="rare_dynasty_music.ogg",
             icon="rare_dynasty.jpeg",
-            stat_changes={"damage": 1, "max_hp": -5, "speed": 1.5},
+            stat_changes={"damage": 0.5, "max_hp": -5, "speed": 1.0},
         ),
         # 3
         Upgrade(
@@ -473,6 +486,3 @@ class UpgradeManager:
             self.play_pick_sound(upgrade)
 
         self._play_upgrade_music(upgrade)
-        
-    
-    
