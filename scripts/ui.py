@@ -111,6 +111,16 @@ class UI:
         self.width = width
         self.height = height
         
+        self._menu_bg_raw = None
+        self._menu_bg_scaled = None
+        self._menu_bg_size = None
+        bg_path = os.path.join("assets", "sprites", "menu_bg.jpg")
+        if os.path.exists(bg_path):
+            try:
+                self._menu_bg_raw = pygame.image.load(bg_path).convert()
+            except pygame.error:
+                self._menu_bg_raw = None
+        
         font_path = os.path.join("assets", "font", "BoldPixels.ttf")
         
         if os.path.exists(font_path):
@@ -389,13 +399,17 @@ class UI:
         return rects
     
     def draw_main_menu(self, surface, selected_menu_track=0):
-        surface.fill((18, 18, 24))
-        
-        grid_step = 80
-        for x in range(0, self.width, grid_step):
-            pygame.draw.line(surface, (28, 34, 32), (x, 0), (x, self.height))
-        for y in range(0, self.height, grid_step):
-            pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
+        if self._menu_bg_raw is not None:
+            if self._menu_bg_scaled is None or self._menu_bg_size != (self.width, self.height):
+                scaled = pygame.transform.smoothscale(self._menu_bg_raw, (self.width, self.height)).copy()
+                dim = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+                dim.fill((10, 12, 18, 145))
+                scaled.blit(dim, (0, 0))
+                self._menu_bg_scaled = scaled
+                self._menu_bg_size = (self.width, self.height)
+            surface.blit(self._menu_bg_scaled, (0, 0))
+        else:
+            surface.fill((18, 18, 24))
             
         title_surf = self.font_bold.render("AURA FARMING: THE GAME", True, (255, 215, 0))
         title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 175))
@@ -550,6 +564,8 @@ class UI:
     def resize(self, width, height):
         self.width = width
         self.height = height
+        self._menu_bg_scaled = None
+        self._menu_bg_size = None
         
     def draw_settings_menu(self, surface, music_vol, sfx_vol, fullscreen, active_slider=None):
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
@@ -695,6 +711,56 @@ class UI:
         surface.blit(cancel_txt, cancel_txt.get_rect(center=cancel_rect.center))
 
         return {"confirm": confirm_rect, "cancel": cancel_rect}
+    
+    def draw_difficulty_dialog(self, surface, selected_difficulty="normal"):
+        overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 185))
+        surface.blit(overlay, (0, 0))
+
+        panel_w, panel_h = 560, 220
+        panel_rect = pygame.Rect(
+            (self.width - panel_w) // 2,
+            (self.height - panel_h) // 2,
+            panel_w,
+            panel_h,
+        )
+        pygame.draw.rect(surface, (28, 28, 36), panel_rect, border_radius=12)
+        pygame.draw.rect(surface, (255, 215, 0), panel_rect, width=3, border_radius=12)
+
+        title_surf = self.font_bold.render("ВЫБЕРИ СЛОЖНОСТЬ", True, (255, 215, 0))
+        title_rect = title_surf.get_rect(midtop=(panel_rect.centerx, panel_rect.top + 26))
+        surface.blit(title_surf, title_rect)
+
+        mouse_pos = pygame.mouse.get_pos()
+        btn_w, btn_h = 205, 54
+        gap = 24
+        total_w = btn_w * 2 + gap
+        start_x = panel_rect.centerx - total_w // 2
+        btn_y = panel_rect.top + 88
+
+        normal_rect = pygame.Rect(start_x, btn_y, btn_w, btn_h)
+        hard_rect = pygame.Rect(start_x + btn_w + gap, btn_y, btn_w, btn_h)
+
+        n_hover = normal_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(surface, (82, 72, 36) if n_hover else (48, 48, 60), normal_rect, border_radius=8)
+        pygame.draw.rect(surface, (255, 215, 0) if n_hover else (120, 120, 140), normal_rect, width=2, border_radius=8)
+        n_txt = self.font.render("КАЗУАЛЫЧ", True, (245, 245, 245))
+        surface.blit(n_txt, n_txt.get_rect(center=normal_rect.center))
+
+        h_hover = hard_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(surface, (130, 45, 45) if h_hover else (85, 35, 35), hard_rect, border_radius=8)
+        pygame.draw.rect(surface, (255, 110, 110) if h_hover else (180, 75, 75), hard_rect, width=2, border_radius=8)
+        h_txt = self.font.render("ПАПИЧ", True, (245, 245, 245))
+        surface.blit(h_txt, h_txt.get_rect(center=hard_rect.center))
+
+        cancel_rect = pygame.Rect(panel_rect.centerx - 110, panel_rect.bottom - 54, 220, 40)
+        c_hover = cancel_rect.collidepoint(mouse_pos)
+        pygame.draw.rect(surface, (75, 75, 95) if c_hover else (42, 42, 54), cancel_rect, border_radius=8)
+        pygame.draw.rect(surface, (255, 215, 0) if c_hover else (110, 110, 130), cancel_rect, width=2, border_radius=8)
+        c_txt = self.font_small.render("Отмена [ESC]", True, (235, 235, 240))
+        surface.blit(c_txt, c_txt.get_rect(center=cancel_rect.center))
+
+        return {"normal": normal_rect, "hard": hard_rect, "cancel": cancel_rect}
     
     def _wrap_text(self, text, font, max_width):
         words = text.split(" ")

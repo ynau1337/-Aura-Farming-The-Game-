@@ -168,7 +168,18 @@ def build_default_upgrades():
             icon="rare_token.png",
             stat_changes={"fire_rate": -1, "max_hp":3},
         ),
-        
+        # 4
+        Upgrade(
+            upgrade_id="rare_5opka",
+            name="ПЯТЕРКА",
+            rarity="rare",
+            stat_text="+0.5 урон | +3 хп | -0.5 скорость | меняет музыку",
+            description="ПЯТЕРКА! СЛЕЙ! ПОБЕДА!",
+            hover_sound="rare_5opka.ogg",
+            music="rare_5opka_music.ogg",
+            icon="rare_5opka.jpeg",
+            stat_changes={"damage": 0.5, "max_hp": 3, "speed": -0.5},
+        ),
 
         
     # Эпические:

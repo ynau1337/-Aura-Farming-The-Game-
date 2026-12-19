@@ -170,6 +170,10 @@ def main():
     confirm_menu_open = False
     confirm_buttons = {}
     hovered_ui_id = None
+    
+    difficulty = "normal"
+    difficulty_dialog_open = False
+    difficulty_buttons = {}
 
     def open_confirm_menu():
         nonlocal confirm_menu_open
@@ -300,7 +304,7 @@ def main():
     map_manager = MapManager(WORLD_WIDTH, WORLD_HEIGHT, tile_size=100)
     ui = UI(SCREEN_WIDTH, SCREEN_HEIGHT)
     ui.resize(*screen.get_size())
-    wave_manager = WaveManager()
+    wave_manager = WaveManager(difficulty=difficulty)
     
     upgrade_manager = UpgradeManager(
         sfx_volume=sfx_volume,
@@ -369,7 +373,7 @@ def main():
 
         player = Player(1250, 1250)
         all_sprites.add(player)
-        wave_manager = WaveManager()
+        wave_manager = WaveManager(difficulty=difficulty)
 
         upgrade_manager.reset_run()
         choosing_upgrade = False
@@ -390,10 +394,11 @@ def main():
         play_next_track()
 
     def return_to_main_menu():
-        nonlocal game_state, paused, settings_open, confirm_menu_open
+        nonlocal game_state, paused, settings_open, confirm_menu_open, difficulty_dialog_open
         paused = False
         settings_open = False
         confirm_menu_open = False
+        difficulty_dialog_open = False
         game_state = "menu"
         reset_run_state()
         stop_gameplay_music()
@@ -478,6 +483,26 @@ def main():
                 continue
 
             if game_state == "menu":
+                if difficulty_dialog_open:
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        ui.play_sound("back")
+                        difficulty_dialog_open = False
+                    elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                        pos = event.pos
+                        if difficulty_buttons.get("normal") and difficulty_buttons["normal"].collidepoint(pos):
+                            ui.play_sound("click")
+                            difficulty = "normal"
+                            difficulty_dialog_open = False
+                            begin_play_transition()
+                        elif difficulty_buttons.get("hard") and difficulty_buttons["hard"].collidepoint(pos):
+                            ui.play_sound("click")
+                            difficulty = "hard"
+                            difficulty_dialog_open = False
+                            begin_play_transition()
+                        elif difficulty_buttons.get("cancel") and difficulty_buttons["cancel"].collidepoint(pos):
+                            ui.play_sound("back")
+                            difficulty_dialog_open = False
+                    continue
                 if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
                     ui.play_sound("click")
                     begin_play_transition()
@@ -506,7 +531,7 @@ def main():
                     
                     if menu_buttons.get("play") and menu_buttons["play"].collidepoint(pos):
                         ui.play_sound("click")
-                        begin_play_transition()
+                        difficulty_dialog_open = True
                     elif menu_buttons.get("settings") and menu_buttons["settings"].collidepoint(pos):
                         ui.play_sound("click")
                         open_settings("menu")
@@ -600,16 +625,23 @@ def main():
             if not pygame.mixer.music.get_busy() and transition_state == "none":
                 play_menu_music(selected_menu_track, force_restart=True)
             menu_buttons = ui.draw_main_menu(screen, selected_menu_track)
+            menu_buttons = ui.draw_main_menu(screen, selected_menu_track)
             if settings_open:
                 settings_controls = ui.draw_settings_menu(
                     screen, music_volume, sfx_volume, fullscreen, active_slider
                 )
+            elif difficulty_dialog_open:
+                difficulty_buttons = ui.draw_difficulty_dialog(screen, difficulty)
             if transition_state != "none":
                 fade_surf = pygame.Surface(screen.get_size(), pygame.SRCALPHA)
                 fade_surf.fill((0, 0, 0, int(transition_alpha)))
                 screen.blit(fade_surf, (0, 0))
-            hover_targets = []  
-            if settings_open:
+            hover_targets = []
+            if difficulty_dialog_open:
+                for k in ("normal", "hard", "cancel"):
+                    if difficulty_buttons.get(k):
+                        hover_targets.append((f"diff_{k}", difficulty_buttons[k]))
+            elif settings_open:
                 for k in ("fullscreen", "back"):
                     if settings_controls.get(k):
                         hover_targets.append((f"settings_{k}", settings_controls[k]))
@@ -650,23 +682,26 @@ def main():
             enemies_group.update(player)
             particles_group.update()
             
-            hits = pygame.sprite.groupcollide(enemies_group, bullets_group, False, False)
-            for enemy, hit_bullets in hits.items():
-                if not enemy.is_dead:
-                    for b in hit_bullets:
-                        if enemy in b.hit_enemies:
-                            continue
+            for enemy in enemies_group:
+                if enemy.is_dead:
+                    continue
+                hitbox = getattr(enemy, "hitbox", enemy.rect)
+                for b in list(bullets_group):
+                    if enemy in b.hit_enemies:
+                        continue
+                    if b.rect.colliderect(hitbox):
                         b.hit_enemies.add(enemy)
                         enemy.take_damage(b.damage)
                         for _ in range(random.randint(4, 6)):
-                            particles_group.add(BloodParticle(enemy.rect.centerx, enemy.rect.centery))
+                            particles_group.add(BloodParticle(hitbox.centerx, hitbox.centery))
                         if getattr(b, "pierce_left", 0) > 0:
                             b.pierce_left -= 1
                         else:
                             b.kill()
-                            
+
             for enemy in enemies_group:
-                if not enemy.is_dead and player.rect.colliderect(enemy.rect.inflate(-30, -30)):
+                hitbox = getattr(enemy, "hitbox", enemy.rect)
+                if not enemy.is_dead and player.rect.colliderect(hitbox):
                     if player.invulnerable_timer == 0 and player.dash_timer == 0:
                         player.take_damage(enemy.damage)
                         for _ in range(random.randint(3, 5)):
