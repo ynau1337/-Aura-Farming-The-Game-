@@ -111,6 +111,16 @@ class UI:
         self.width = width
         self.height = height
         
+        self._menu_bg_raw = None
+        self._menu_bg_scaled = None
+        self._menu_bg_size = None
+        bg_path = os.path.join("assets", "sprites", "menu_bg.jpg")
+        if os.path.exists(bg_path):
+            try:
+                self._menu_bg_raw = pygame.image.load(bg_path).convert()
+            except pygame.error:
+                self._menu_bg_raw = None
+        
         font_path = os.path.join("assets", "font", "BoldPixels.ttf")
         
         if os.path.exists(font_path):
@@ -389,13 +399,17 @@ class UI:
         return rects
     
     def draw_main_menu(self, surface, selected_menu_track=0):
-        surface.fill((18, 18, 24))
-        
-        grid_step = 80
-        for x in range(0, self.width, grid_step):
-            pygame.draw.line(surface, (28, 34, 32), (x, 0), (x, self.height))
-        for y in range(0, self.height, grid_step):
-            pygame.draw.line(surface, (28, 34, 32), (0, y), (self.width, y))
+        if self._menu_bg_raw is not None:
+            if self._menu_bg_scaled is None or self._menu_bg_size != (self.width, self.height):
+                scaled = pygame.transform.smoothscale(self._menu_bg_raw, (self.width, self.height)).copy()
+                dim = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
+                dim.fill((10, 12, 18, 145))
+                scaled.blit(dim, (0, 0))
+                self._menu_bg_scaled = scaled
+                self._menu_bg_size = (self.width, self.height)
+            surface.blit(self._menu_bg_scaled, (0, 0))
+        else:
+            surface.fill((18, 18, 24))
             
         title_surf = self.font_bold.render("AURA FARMING: THE GAME", True, (255, 215, 0))
         title_rect = title_surf.get_rect(center=(self.width // 2, self.height // 2 - 175))
@@ -550,6 +564,8 @@ class UI:
     def resize(self, width, height):
         self.width = width
         self.height = height
+        self._menu_bg_scaled = None
+        self._menu_bg_size = None
         
     def draw_settings_menu(self, surface, music_vol, sfx_vol, fullscreen, active_slider=None):
         overlay = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
