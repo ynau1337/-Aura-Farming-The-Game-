@@ -82,92 +82,92 @@ class Upgrade:
 
 def build_default_upgrades():
     return [
-    # # Обычные:
-    #     # 1
-    #     Upgrade(
-    #         upgrade_id="common_verity",
-    #         name="Верити",
-    #         rarity="common",
-    #         stat_text="+0.3 скорость | меняет музыку",
-    #         description="«Привет, я твой помощник!» — сказал жёлтый шарик перед тем, как всё пошло по кривой дорожке.",
-    #         hover_sound="common_verity.m4a",
-    #         music="common_verity_music.ogg",
-    #         icon="common_verity.jpeg",
-    #         stat_changes={"speed": 0.3},  
-    #     ),
-    #     # 2
-    #     Upgrade(
-    #         upgrade_id="common_twitch",
-    #         name="ГИМН ТВИЧА",
-    #         rarity="common",
-    #         stat_text="+0.5 скорострельность | меняет музыку",
-    #         description="Включаешь этот трек и молишься, чтобы модераторы чата не ослепли и не оглохли одновременно. Темп стрельбы чуть вырос, а репутация — на грани пермача.",
-    #         hover_sound="common_twitch.ogg",
-    #         music="common_twitch_music.ogg",
-    #         icon="common_twitch.jpg",
-    #         stat_changes={"fire_rate": -0.5},  
-    #     ),
-    #     # 3
-    #     Upgrade(
-    #         upgrade_id="common_putin",
-    #         name="Путин",
-    #         rarity="common",
-    #         stat_text="Меняет музыку на гимн",
-    #         description="Никаких лишних цифр — только чистый моральный дух и гимн на фоне. После такого даже монстры начинают бежать строем.",
-    #         hover_sound="common_putin.m4a",
-    #         music="common_putin_music.ogg",
-    #         icon="common_putin.png",
-    #         stat_changes={},  
-    #     ),
-    #     # 4
-    #     Upgrade(
-    #         upgrade_id="common_walter_white",
-    #         name="Хайзегберг",
-    #         rarity="common",
-    #         stat_text="+0.5 урон | меняет музыку",
-    #         description="«Нам нужно сварить урон. И новый саундтрек заодно».",
-    #         hover_sound="common_walter_white.m4a",
-    #         music="common_walter_white_music.ogg",
-    #         icon="common_walter_white.jpg",
-    #         stat_changes={"damage": 0.5},  
-    #     ),
+    # Обычные:
+        # 1
+        Upgrade(
+            upgrade_id="common_verity",
+            name="Верити",
+            rarity="common",
+            stat_text="+0.3 скорость | меняет музыку",
+            description="«Привет, я твой помощник!» — сказал жёлтый шарик перед тем, как всё пошло по кривой дорожке.",
+            hover_sound="common_verity.m4a",
+            music="common_verity_music.ogg",
+            icon="common_verity.jpeg",
+            stat_changes={"speed": 0.3},  
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="common_twitch",
+            name="ГИМН ТВИЧА",
+            rarity="common",
+            stat_text="+0.5 скорострельность | меняет музыку",
+            description="Включаешь этот трек и молишься, чтобы модераторы чата не ослепли и не оглохли одновременно. Темп стрельбы чуть вырос, а репутация — на грани пермача.",
+            hover_sound="common_twitch.ogg",
+            music="common_twitch_music.ogg",
+            icon="common_twitch.jpg",
+            stat_changes={"fire_rate": -0.5},  
+        ),
+        # 3
+        Upgrade(
+            upgrade_id="common_putin",
+            name="Путин",
+            rarity="common",
+            stat_text="Меняет музыку на гимн",
+            description="Никаких лишних цифр — только чистый моральный дух и гимн на фоне. После такого даже монстры начинают бежать строем.",
+            hover_sound="common_putin.m4a",
+            music="common_putin_music.ogg",
+            icon="common_putin.png",
+            stat_changes={},  
+        ),
+        # 4
+        Upgrade(
+            upgrade_id="common_walter_white",
+            name="Хайзегберг",
+            rarity="common",
+            stat_text="+0.5 урон | меняет музыку",
+            description="«Нам нужно сварить урон. И новый саундтрек заодно».",
+            hover_sound="common_walter_white.m4a",
+            music="common_walter_white_music.ogg",
+            icon="common_walter_white.jpg",
+            stat_changes={"damage": 0.5},  
+        ),
         
     
-    # # Редкие:
-    #     # 1
-    #     Upgrade(
-    #         upgrade_id="rare_shemelis",
-    #         name="Шемелис",
-    #         rarity="rare",
-    #         stat_text="+0.5 урон | +1 скорострельность | +0.5 скорость | +3 хп",
-    #         description="Легендарная шмотка из 2К ммр: все про неё слышали, никто не видел рецепт, но после покупки игра заканчивается.",
-    #         hover_sound="rare_shemelis.mp3",
-    #         icon="rare_shemelis.jpeg",
-    #         stat_changes={"damage": 0.5, "fire_rate": -1, "max_hp": 3, "speed": 0.5},    
-    #     ),
-    #     # 2
-    #     Upgrade(
-    #         upgrade_id="rare_dynasty",
-    #         name="ДИНАСТИЯ",
-    #         rarity="rare",
-    #         stat_text="+0.5 урон | +1 скорость | но -5 хп | меняет музыку",
-    #         description="Единственная династия, где по наследству передаётся только пердящий бас, нулевой вокал и желание выключить это дерьмо на пятой секунде.",
-    #         hover_sound="rare_dynasty.m4a",
-    #         music="rare_dynasty_music.ogg",
-    #         icon="rare_dynasty.jpeg",
-    #         stat_changes={"damage": 0.5, "max_hp": -5, "speed": 1.0},
-    #     ),
-    #     # 3
-    #     Upgrade(
-    #         upgrade_id="rare_token",
-    #         name="ПИРАТСКИЙ ЖЕТОН",
-    #         rarity="rare",
-    #         stat_text="+1 скорострельность | +3 хп | -потраченные нервы",
-    #         description="Шанс выбить его из сундука был примерно 1 к 137 500 — так что если он упал здесь, ты уже сжёг весь свой удачливый лимит до 2027 года. Зато магазин звуков и статов как будто на халяву.",
-    #         hover_sound="rare_token.mp3",
-    #         icon="rare_token.png",
-    #         stat_changes={"fire_rate": -1, "max_hp":3},
-    #     ),
+    # Редкие:
+        # 1
+        Upgrade(
+            upgrade_id="rare_shemelis",
+            name="Шемелис",
+            rarity="rare",
+            stat_text="+0.5 урон | +1 скорострельность | +0.5 скорость | +3 хп",
+            description="Легендарная шмотка из 2К ммр: все про неё слышали, никто не видел рецепт, но после покупки игра заканчивается.",
+            hover_sound="rare_shemelis.mp3",
+            icon="rare_shemelis.jpeg",
+            stat_changes={"damage": 0.5, "fire_rate": -1, "max_hp": 3, "speed": 0.5},    
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="rare_dynasty",
+            name="ДИНАСТИЯ",
+            rarity="rare",
+            stat_text="+0.5 урон | +1 скорость | но -5 хп | меняет музыку",
+            description="Единственная династия, где по наследству передаётся только пердящий бас, нулевой вокал и желание выключить это дерьмо на пятой секунде.",
+            hover_sound="rare_dynasty.m4a",
+            music="rare_dynasty_music.ogg",
+            icon="rare_dynasty.jpeg",
+            stat_changes={"damage": 0.5, "max_hp": -5, "speed": 1.0},
+        ),
+        # 3
+        Upgrade(
+            upgrade_id="rare_token",
+            name="ПИРАТСКИЙ ЖЕТОН",
+            rarity="rare",
+            stat_text="+1 скорострельность | +3 хп | -потраченные нервы",
+            description="Шанс выбить его из сундука был примерно 1 к 137 500 — так что если он упал здесь, ты уже сжёг весь свой удачливый лимит до 2027 года. Зато магазин звуков и статов как будто на халяву.",
+            hover_sound="rare_token.mp3",
+            icon="rare_token.png",
+            stat_changes={"fire_rate": -1, "max_hp":3},
+        ),
         # 4
         Upgrade(
             upgrade_id="rare_5opka",
