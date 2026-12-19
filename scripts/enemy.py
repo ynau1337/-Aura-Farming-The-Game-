@@ -4,7 +4,7 @@ import math
 
 class Enemy(pygame.sprite.Sprite):
     death_sound = None
-    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False, head_size=None, head_offset=(0, 0)):
+    def __init__(self, x, y, folder_name, hp=3, speed=2.0, damage=1, size=(80, 80), has_head=False, head_size=None, head_offset=(0, 0), hitbox_size=None):
         super().__init__()
         self.sprites_dir = os.path.join("assets", "enemy", folder_name)
         self.size = size
@@ -35,6 +35,10 @@ class Enemy(pygame.sprite.Sprite):
         
         self.image = self.frames[0] if self.frames else pygame.Surface(size, pygame.SRCALPHA)
         self.rect = self.image.get_rect(center=(x, y))
+        
+        hb_w, hb_h = hitbox_size if hitbox_size is not None else size
+        self.hitbox = pygame.Rect(0, 0, hb_w, hb_h)
+        self.hitbox.center = self.rect.center
         
         self.head_image = None
         if self.has_head:
@@ -96,6 +100,9 @@ class Enemy(pygame.sprite.Sprite):
         self.rect.center = (round(self.x), round(self.y))
         self.animate()
         
+        self.rect.center = (round(self.x), round(self.y))
+        self.hitbox.center = self.rect.center
+        
     def take_damage(self, amount):
         if self.is_dead:
             return 
@@ -141,32 +148,32 @@ class Enemy(pygame.sprite.Sprite):
             
 class Enemy1(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 1", hp=2, speed=3, damage=1, size=(80, 80), has_head=False)
+        super().__init__(x, y, "enemy 1", hp=2, speed=3, damage=1, size=(80, 80), has_head=False, hitbox_size=(60, 60))
         
 class Enemy2(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 2", hp=1.5, speed=4, damage=1, size=(60, 60), has_head=False)
+        super().__init__(x, y, "enemy 2", hp=1.5, speed=4, damage=1, size=(60, 60), has_head=False, hitbox_size=(40, 40))
 
 class Enemy3(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 3", hp=3, speed=3, damage=1, size=(120, 80), has_head=False)
+        super().__init__(x, y, "enemy 3", hp=3, speed=3, damage=1, size=(120, 80), has_head=False, hitbox_size=(100, 60))
 
 class Enemy4(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 4", hp=5, speed=2.5, damage=2, size=(80, 80), has_head=False)
+        super().__init__(x, y, "enemy 4", hp=5, speed=2.5, damage=2, size=(80, 80), has_head=False, hitbox_size=(60, 60))
         
 class Enemy5(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 5", hp=5, speed=3, damage=1, size=(80, 80), has_head=True, head_size=(80, 80))
+        super().__init__(x, y, "enemy 5", hp=5, speed=3.5, damage=1, size=(80, 80), has_head=True, head_size=(80, 80), hitbox_size=(60, 60))
         
 class Enemy6(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 6", hp=6, speed=2.5, damage=2, size=(80, 80), has_head=True, head_size=(85, 85))
+        super().__init__(x, y, "enemy 6", hp=6, speed=3, damage=2, size=(80, 80), has_head=True, head_size=(85, 85), hitbox_size=(60, 80))
     
 class Enemy7(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 7", hp=3, speed=4.5, damage=3, size=(80, 80), has_head=True, head_size=(90, 90))
+        super().__init__(x, y, "enemy 7", hp=4, speed=4.5, damage=3, size=(80, 80), has_head=True, head_size=(90, 90), hitbox_size=(60, 80))
         
 class Enemy8(Enemy):
     def __init__(self, x, y):
-        super().__init__(x, y, "enemy 8", hp=10, speed=2, damage=4, size=(220, 220), has_head=True, head_size=(120, 120), head_offset=(0,40))
+        super().__init__(x, y, "enemy 8", hp=12, speed=2, damage=4, size=(220, 220), has_head=True, head_size=(120, 120), head_offset=(0,40), hitbox_size=(100, 100))
