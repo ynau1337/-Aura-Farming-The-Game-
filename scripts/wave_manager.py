@@ -3,11 +3,30 @@ import os
 import random
 from enemy import Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6, Enemy7, Enemy8
 
+
+DIFFICULTY_PROFILES = {
+    "normal": {
+        "hp_mult": 1.0,
+        "damage_mult": 1.0,
+        "speed_mult": 1.0,
+        "duration_bonus": 0.0,
+        "wave20_duration_bonus": 0.0,
+    },
+    "hard": {
+        "hp_mult": 1.5,
+        "damage_mult": 1.5,
+        "speed_mult": 1.2,
+        "duration_bonus": 10.0,
+        "wave20_duration_bonus": 15.0,
+    },
+}
+
 class WaveManager:
-    def __init__(self):
+    def __init__(self, difficulty="normal"):
         self.all_enemies = [Enemy1, Enemy2, Enemy3, Enemy4, Enemy5, Enemy6, Enemy7, Enemy8]
         self.max_waves = 20
         self.current_wave = 1
+        self.difficulty = difficulty if difficulty in DIFFICULTY_PROFILES else "normal"
         
         self.wave_active = True
         self.between_waves = False
@@ -44,7 +63,8 @@ class WaveManager:
         self.between_waves = False
         self.wave_timer = 0.0
         
-        self.wave_duration = 30.0 + (wave_num - 1) * 2.0
+        profile = DIFFICULTY_PROFILES[self.difficulty]
+        self.wave_duration = 30.0 + (wave_num - 1) * 2.0 + profile["duration_bonus"]
         self.spawn_interval = max(0.45, 1.6 - (wave_num - 1) * 0.06)
         
         if wave_num <=16:
@@ -62,7 +82,7 @@ class WaveManager:
             self.active_weights = [1.0] * len(self.all_enemies)
             
         else:
-            self.wave_duration = 70.0
+            self.wave_duration = 70.0 + profile["wave20_duration_bonus"]
             self.spawn_interval = 0.4
             self.active_pool = list(self.all_enemies)
             self.active_weights = [1.0] * len(self.all_enemies)
@@ -104,6 +124,12 @@ class WaveManager:
         y = max(50, min(y, world_h - 50))
         
         enemy = enemy_cls(x, y)
+        profile = DIFFICULTY_PROFILES[self.difficulty]
+        enemy.max_hp = enemy.max_hp * profile["hp_mult"]
+        enemy.hp = enemy.max_hp
+        enemy.damage = round(enemy.damage * profile["damage_mult"], 2)
+        enemy.speed = enemy.speed * profile["speed_mult"]
+
         if self.current_wave >= 20:
             hp_mult = 5.0
             enemy.max_hp = enemy.max_hp * hp_mult
