@@ -83,54 +83,54 @@ class Upgrade:
 def build_default_upgrades():
     return [
     # Обычные:
-        # # 1
-        # Upgrade(
-        #     upgrade_id="common_verity",
-        #     name="Верити",
-        #     rarity="common",
-        #     stat_text="+0.3 скорость | меняет музыку",
-        #     description="«Привет, я твой помощник!» — сказал жёлтый шарик перед тем, как всё пошло по кривой дорожке.",
-        #     hover_sound="common_verity.m4a",
-        #     music="common_verity_music.ogg",
-        #     icon="common_verity.jpeg",
-        #     stat_changes={"speed": 0.3},  
-        # ),
-        # # 2
-        # Upgrade(
-        #     upgrade_id="common_twitch",
-        #     name="ГИМН ТВИЧА",
-        #     rarity="common",
-        #     stat_text="+0.5 скорострельность | меняет музыку",
-        #     description="Включаешь этот трек и молишься, чтобы модераторы чата не ослепли и не оглохли одновременно. Темп стрельбы чуть вырос, а репутация — на грани пермача.",
-        #     hover_sound="common_twitch.ogg",
-        #     music="common_twitch_music.ogg",
-        #     icon="common_twitch.jpg",
-        #     stat_changes={"fire_rate": -0.5},  
-        # ),
-        # # 3
-        # Upgrade(
-        #     upgrade_id="common_putin",
-        #     name="Путин",
-        #     rarity="common",
-        #     stat_text="Меняет музыку на гимн",
-        #     description="Никаких лишних цифр — только чистый моральный дух и гимн на фоне. После такого даже монстры начинают бежать строем.",
-        #     hover_sound="common_putin.m4a",
-        #     music="common_putin_music.ogg",
-        #     icon="common_putin.png",
-        #     stat_changes={},  
-        # ),
-        # # 4
-        # Upgrade(
-        #     upgrade_id="common_walter_white",
-        #     name="Хайзегберг",
-        #     rarity="common",
-        #     stat_text="+0.5 урон | меняет музыку",
-        #     description="«Нам нужно сварить урон. И новый саундтрек заодно».",
-        #     hover_sound="common_walter_white.m4a",
-        #     music="common_walter_white_music.ogg",
-        #     icon="common_walter_white.jpg",
-        #     stat_changes={"damage": 0.5},  
-        # ),
+        # 1
+        Upgrade(
+            upgrade_id="common_verity",
+            name="Верити",
+            rarity="common",
+            stat_text="+0.3 скорость | меняет музыку",
+            description="«Привет, я твой помощник!» — сказал жёлтый шарик перед тем, как всё пошло по кривой дорожке.",
+            hover_sound="common_verity.m4a",
+            music="common_verity_music.ogg",
+            icon="common_verity.jpeg",
+            stat_changes={"speed": 0.3},  
+        ),
+        # 2
+        Upgrade(
+            upgrade_id="common_twitch",
+            name="ГИМН ТВИЧА",
+            rarity="common",
+            stat_text="+0.5 скорострельность | меняет музыку",
+            description="Включаешь этот трек и молишься, чтобы модераторы чата не ослепли и не оглохли одновременно. Темп стрельбы чуть вырос, а репутация — на грани пермача.",
+            hover_sound="common_twitch.ogg",
+            music="common_twitch_music.ogg",
+            icon="common_twitch.jpg",
+            stat_changes={"fire_rate": -0.5},  
+        ),
+        # 3
+        Upgrade(
+            upgrade_id="common_putin",
+            name="Путин",
+            rarity="common",
+            stat_text="Меняет музыку на гимн",
+            description="Никаких лишних цифр — только чистый моральный дух и гимн на фоне. После такого даже монстры начинают бежать строем.",
+            hover_sound="common_putin.m4a",
+            music="common_putin_music.ogg",
+            icon="common_putin.png",
+            stat_changes={},  
+        ),
+        # 4
+        Upgrade(
+            upgrade_id="common_walter_white",
+            name="Хайзегберг",
+            rarity="common",
+            stat_text="+0.5 урон | меняет музыку",
+            description="«Нам нужно сварить урон. И новый саундтрек заодно».",
+            hover_sound="common_walter_white.m4a",
+            music="common_walter_white_music.ogg",
+            icon="common_walter_white.jpg",
+            stat_changes={"damage": 0.5},  
+        ),
         # 5
         Upgrade(
             upgrade_id="common_fight_club",
