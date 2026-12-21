@@ -143,6 +143,18 @@ def build_default_upgrades():
             icon="common_fight_club.jpg",
             stat_changes={"fire_rate": -0.5},  
         ),
+        # 6
+        Upgrade(
+            upgrade_id="common_vaas",
+            name="БЕЗУМИЕ",
+            rarity="common",
+            stat_text="+0.5 скорость | меняет музыку",
+            description="Безумие — это точное повторение одного и того же действия... Раз за разом. В надежде на изменение. Но с этим улучшением враги просто не успеют понять, что уже сдохли.",
+            hover_sound="common_vaas.ogg",
+            music="common_vaas_music.ogg",
+            icon="common_vaas.jpg",
+            stat_changes={"speed": -0.5},  
+        ),
         
     
     # Редкие:
@@ -195,14 +207,14 @@ def build_default_upgrades():
         # 5
         Upgrade(
             upgrade_id="rare_serega_pirat",
-            name="СЕРЕГА ПИРАТТ",
+            name="СЕРЕГА ПИРАТ",
             rarity="rare",
             stat_text="+1 скоростьрельность | 0.5 скорость | меняет музыку | кровь из ушей",
             description="ОСТОРОЖНО! ИГРАЕТ СЕРЕГА ПИРАТ! УБЕРИТЕ ДЕТЕЙ ОТ ЭКРАНОВ!",
             hover_sound="rare_serega_pirat.ogg",
             music="rare_serega_pirat.ogg_music.ogg",
             icon="rare_serega_pirat.jpeg",
-            stat_changes={"damage": 0.5, "max_hp": 3, "speed": -0.5},
+            stat_changes={"fire_rate": 1, "speed": -0.5},
         ),
 
         
