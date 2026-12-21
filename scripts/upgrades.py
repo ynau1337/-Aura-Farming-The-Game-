@@ -153,7 +153,7 @@ def build_default_upgrades():
             hover_sound="common_vaas.ogg",
             music="common_vaas_music.ogg",
             icon="common_vaas.jpg",
-            stat_changes={"speed": -0.5},  
+            stat_changes={"speed": 0.5},  
         ),
         
     
